@@ -8,7 +8,13 @@ export function setToken(token) {
 }
 
 export function removeToken() {
-  return localStorage.removeItem('token')
+  localStorage.removeItem('token')
+  localStorage.removeItem('library_token')
+  localStorage.removeItem('userRole')
+  // 清除可能存在的会话Cookie
+  document.cookie.split(";").forEach(function(c) {
+    document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+  });
 }
 
 export function setUserInfo(userInfo) {

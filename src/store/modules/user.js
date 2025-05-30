@@ -57,8 +57,18 @@ const actions = {
   },
   
   async logout({ commit }) {
-    await logout()
-    commit('CLEAR_USER')
+    try {
+      // 调用后端退出接口
+      await logout();
+      // 清除所有前端状态
+      commit('CLEAR_USER');
+      return true;
+    } catch (error) {
+      console.error('退出登录时发生错误:', error);
+      // 即使API调用失败，也清除本地存储
+      commit('CLEAR_USER');
+      return false;
+    }
   },
   
   // 添加获取所有用户的方法

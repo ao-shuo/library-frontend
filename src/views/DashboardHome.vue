@@ -84,6 +84,16 @@
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
+              <!-- 添加独立的退出按钮 -->
+              <el-button
+                type="danger"
+                size="small"
+                icon="el-icon-switch-button"
+                @click="handleLogout"
+                style="margin-left: 15px;"
+              >
+                退出
+              </el-button>
             </div>
           </div>
         </el-header>
@@ -301,17 +311,16 @@ export default {
     handleClose(key, keyPath) {
       console.log(key, keyPath)
     },
-    handleCommand(command) {
-      if (command === 'logout') {
-        this.$store.dispatch('user/logout').then(() => {
-          this.$router.push({ name: 'Login' })
-        })
-      } else if (command === 'profile') {
-        this.$message.info('个人信息页面开发中')
-      } else if (command === 'changePwd') {
-        this.$message.info('修改密码页面开发中')
-      }
-    },
+  // 修改 handleCommand 方法，使用新的 handleLogout 方法
+  handleCommand(command) {
+   if (command === 'logout') {
+       this.handleLogout(); // 使用上面定义的方法
+    } else if (command === 'profile') {
+      this.$message.info('个人信息页面开发中');
+    } else if (command === 'changePwd') {
+     this.$message.info('修改密码页面开发中');
+    }
+  },  
     formatDate(dateString) {
       if (!dateString) return '未知'
       const date = new Date(dateString)
@@ -451,6 +460,28 @@ export default {
     resizeChart() {
       if (this.categoryChart) {
         this.categoryChart.resize();
+      }
+    },
+    
+    // 专门的退出方法
+    async handleLogout() {
+      try {
+        await this.$store.dispatch('user/logout');
+        this.$message.success('退出登录成功');
+        
+        // 使用 window.location.href 而不是 router.push 确保完全刷新页面
+        window.location.href = '/login';
+      } catch (error) {
+        console.error('退出失败:', error);
+        this.$message.error('退出失败，正在尝试强制登出...');
+        
+        // 即使出错，也强制清除所有状态并跳转到登录页
+        localStorage.removeItem('token');
+        localStorage.removeItem('userInfo');
+        localStorage.removeItem('userRole');
+        localStorage.removeItem('library_token');
+        
+        window.location.href = '/login';
       }
     }
   }

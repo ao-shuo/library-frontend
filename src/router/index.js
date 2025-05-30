@@ -12,11 +12,15 @@ import BorrowRecord from '@/views/BorrowRecord.vue'
 const routes = [
   {
     path: '/',
-    redirect: '/login' // 让根路径自动跳转到登录页
+    redirect: () => {
+      // 根据登录状态动态重定向
+      return getToken() ? '/dashboard' : '/login'
+    }
   },
   {
     path: '/login',
-    component: LoginPage
+    component: LoginPage,
+    meta: { requiresAuth: false } // 明确标记不需要身份验证
   },
   {
     path: '/dashboard',
@@ -55,51 +59,44 @@ const router = createRouter({
   routes
 })
 
-// 改进的路由守卫
 router.beforeEach(async (to, from, next) => {
-  const hasToken = getToken()
-  
-  // 如果有 token
-  if (hasToken) {
-    if (to.path === '/login') {
-      // 已登录用户访问登录页，重定向到首页
-      next({ path: '/dashboard' })
+  // 1. 处理公开路由
+  if (to.matched.some(record => record.meta.requiresAuth === false)) {
+    // 如果已登录却访问登录页，重定向到首页
+    if (to.path === '/login' && getToken()) {
+      next('/dashboard')
     } else {
-      // 确保有用户信息
-      if (!store.state.user.userInfo) {
-        try {
-          // 获取用户信息
-          await store.dispatch('user/getUserInfo')
-          // 继续路由
-          if (to.meta.adminOnly && store.state.user.userInfo.role !== 'admin') {
-            next({ name: 'Home' })
-          } else {
-            next()
-          }
-        } catch (error) {
-          // token 失效，清除登录状态并重定向到登录页
-          await store.dispatch('user/logout')
-          next({ path: '/login', query: { redirect: to.fullPath } })
-        }
-      } else {
-        // 已有用户信息，检查权限
-        if (to.meta.adminOnly && store.state.user.userInfo.role !== 'admin') {
-          next({ name: 'Home' })
-        } else {
-          next()
-        }
-      }
-    }
-  } else {
-    // 没有 token
-    if (to.meta.requiresAuth) {
-      // 记录要访问的页面，登录后可以直接跳转
-      next({ path: '/login', query: { redirect: to.fullPath } })
-    } else {
-      // 不需要登录的页面直接访问
       next()
     }
+    return
   }
+
+  // 2. 检查token是否存在
+  const hasToken = getToken()
+  if (!hasToken) {
+    next(`/login?redirect=${to.path}`)
+    return
+  }
+
+  // 3. 有token但无用户信息时获取用户信息
+  if (!store.state.user.userInfo) {
+    try {
+      await store.dispatch('user/getUserInfo')
+    } catch (error) {
+      // 获取用户信息失败说明token无效
+      await store.dispatch('user/logout')
+      next(`/login?redirect=${to.path}`)
+      return
+    }
+  }
+
+  // 4. 检查管理员权限
+  if (to.meta.adminOnly && store.state.user.userInfo.role !== 'admin') {
+    next('/dashboard')
+    return
+  }
+
+  next()
 })
 
 export default router

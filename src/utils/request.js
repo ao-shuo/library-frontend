@@ -22,11 +22,9 @@ service.interceptors.request.use(
     devLog('发送请求:', `${config.method.toUpperCase()} ${config.url}`)
     
     // 从localStorage获取token
-    const token = localStorage.getItem('library_token')
+    const token = localStorage.getItem('token')
     if (token) {
       // 根据后端要求设置token格式
-      // 如果后端期望 "Bearer {token}" 格式，则使用以下行：
-      // config.headers['Authorization'] = `Bearer ${token}`
       config.headers['Authorization'] = token
     }
     
