@@ -30,7 +30,8 @@ module.exports = {
     proxy: {
       '/api': {
         target: 'http://localhost:8080',
-        changeOrigin: true
+        changeOrigin: true,
+        pathRewrite: null // 不重写路径
       }
     }
   }

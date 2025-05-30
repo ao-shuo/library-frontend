@@ -1,22 +1,26 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import LoginPage from '@/views/LoginPage.vue'
 import Home from '@/views/DashboardHome.vue'
-import Login from '@/views/LoginPage.vue'
 import BookRecommend from '@/views/BookRecommend.vue'
 import BookManagement from '@/views/BookManagement.vue'
 import CurrentBorrow from '@/views/CurrentBorrow.vue'
 import BorrowRecord from '@/views/BorrowRecord.vue'
+// import { getAllBooks, getRecommendedBooks, searchBooks, borrowBook } from '@/api/book'
 
 const routes = [
   {
     path: '/',
-    name: 'Home',
-    component: Home,
-    meta: { requiresAuth: true }
+    redirect: '/login' // 让根路径自动跳转到登录页
   },
   {
     path: '/login',
-    name: 'Login',
-    component: Login
+    component: LoginPage
+  },
+  {
+    path: '/dashboard',
+    name: 'Home',
+    component: Home,
+    meta: { requiresAuth: true }
   },
   {
     path: '/recommend',

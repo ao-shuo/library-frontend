@@ -4,7 +4,7 @@ import request from '@/utils/request'
 // 借书
 export function borrowBook(bookId) {
   return request({
-    url: `/api/borrow/book/${bookId}`,
+    url: `/api/borrow/book/${bookId}`,  // 这里保留 /api 前缀，因为您的 vue.config.js 会处理代理
     method: 'post'
   })
 }

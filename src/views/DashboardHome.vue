@@ -18,7 +18,7 @@
               <i class="el-icon-s-promotion"></i>
               <span>新书推荐</span>
             </el-menu-item>
-            <el-menu-item index="/book-manage">
+            <el-menu-item index="/book-manage" v-if="isAdmin">
               <i class="el-icon-s-order"></i>
               <span>图书管理</span>
             </el-menu-item>
@@ -78,6 +78,9 @@ export default {
     ...mapState('user', ['userInfo']),
     activeMenu() {
       return this.$route.path
+    },
+    isAdmin() {
+      return this.userInfo.role === 'admin'
     }
   },
   methods: {

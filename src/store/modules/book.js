@@ -1,4 +1,5 @@
-import { getAllBooks, getRecommendedBooks, searchBooks, borrowBook } from '@/api/book'
+import { getBookList, getRecommendedBooks, searchBooks } from '@/api/book'
+import { borrowBook as apiBorrowBook } from '@/api/borrow'
 
 const state = {
   books: [],
@@ -19,24 +20,40 @@ const mutations = {
 }
 
 const actions = {
-  async getAllBooks({ commit }) {
-    const { data } = await getAllBooks()
-    commit('SET_BOOKS', data)
-    return data
+  async getAllBooks({ commit }, params) {
+    try {
+      const res = await getBookList(params)
+      // Handle both array response and object with list property
+      const books = res && res.list ? res.list : res
+      commit('SET_BOOKS', books)
+      return res
+    } catch (error) {
+      console.error('Failed to get books:', error)
+      return []
+    }
   },
   async getRecommendedBooks({ commit }) {
-    const { data } = await getRecommendedBooks()
-    commit('SET_RECOMMENDED_BOOKS', data)
-    return data
+    try {
+      const res = await getRecommendedBooks()
+      commit('SET_RECOMMENDED_BOOKS', res)
+      return res
+    } catch (error) {
+      console.error('Failed to get recommended books:', error)
+      return []
+    }
   },
-  async searchBooks({ commit }, keyword) {
-    const { data } = await searchBooks(keyword)
-    commit('SET_SEARCH_RESULTS', data)
-    return data
+  async searchBooks({ commit }, params) {
+    try {
+      const res = await searchBooks(params.keyword)
+      commit('SET_SEARCH_RESULTS', res)
+      return res
+    } catch (error) {
+      console.error('Failed to search books:', error)
+      return []
+    }
   },
   async borrowBook(_, bookId) {
-    const { data } = await borrowBook(bookId)
-    return data
+    return await apiBorrowBook(bookId)
   }
 }
 

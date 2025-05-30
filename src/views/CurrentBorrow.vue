@@ -2,30 +2,38 @@
   <div class="current-borrow">
     <el-page-header @back="goBack" content="当前借阅"></el-page-header>
     
-    <el-table :data="currentBorrowings" style="width: 100%" border>
+    <el-table :data="currentBorrowings" style="width: 100%">
       <el-table-column prop="book.title" label="图书名称" width="180"></el-table-column>
       <el-table-column prop="book.author" label="作者" width="120"></el-table-column>
       <el-table-column prop="book.publisher" label="出版社" width="150"></el-table-column>
       <el-table-column label="封面" width="100">
         <template #default="scope">
           <img 
-            :src="scope.row.book.imageUrl || 'https://picsum.photos/80/120'" 
+            :src="getBookCover(scope.row)" 
             alt="图书封面" 
             class="small-cover"
           >
         </template>
       </el-table-column>
-      <el-table-column prop="borrowDate" label="借阅日期" width="140"></el-table-column>
-      <el-table-column prop="dueDate" label="应还日期" width="140"></el-table-column>
+      <el-table-column label="借阅日期" width="140">
+        <template #default="scope">
+          {{ formatDate(scope.row.borrowDate) }}
+        </template>
+      </el-table-column>
+      <el-table-column label="应还日期" width="140">
+        <template #default="scope">
+          {{ formatDate(scope.row.expectedReturnDate) }}
+        </template>
+      </el-table-column>
       <el-table-column label="操作">
         <template #default="scope">
           <el-button 
             type="primary" 
             size="small" 
-            @click="returnBook(scope.row.id)"
-            :disabled="scope.row.returnDate"
+            @click="handleReturn(scope.row.id)"
+            :disabled="scope.row.actualReturnDate"
           >
-            {{ scope.row.returnDate ? '已归还' : '归还' }}
+            {{ scope.row.actualReturnDate ? '已归还' : '归还' }}
           </el-button>
         </template>
       </el-table-column>
@@ -61,26 +69,42 @@ export default {
     ...mapState('borrow', ['currentBorrowings'])
   },
   created() {
-    this.getCurrentBorrowings()
+    this.fetchCurrentBorrowings()
   },
   methods: {
-    ...mapActions('borrow', ['getCurrentBorrowings', 'returnBook']),
+    ...mapActions('borrow', {
+      fetchCurrentBorrowings: 'getCurrentBorrowings',
+      doReturnBook: 'returnBook'
+    }),
+    
+    getBookCover(borrowRecord) {
+      if (!borrowRecord || !borrowRecord.book) {
+        return 'https://picsum.photos/80/120';
+      }
+      return borrowRecord.book.coverUrl || 'https://picsum.photos/80/120';
+    },
+    
+    formatDate(dateString) {
+      if (!dateString) return '未知';
+      const date = new Date(dateString);
+      return date.toLocaleDateString();
+    },
     goBack() {
       this.$router.go(-1)
     },
     async handleCurrentChange(page) {
       this.currentPage = page
-      await this.getCurrentBorrowings({ page: this.currentPage, pageSize: this.pageSize })
+      await this.fetchCurrentBorrowings()
     },
     async handleSizeChange(size) {
       this.pageSize = size
-      await this.getCurrentBorrowings({ page: this.currentPage, pageSize: this.pageSize })
+      await this.fetchCurrentBorrowings()
     },
-    async returnBook(borrowId) {
+    async handleReturn(borrowId) {
       try {
-        await this.returnBook(borrowId)
+        await this.doReturnBook(borrowId)
         this.$message.success('归还成功')
-        this.getCurrentBorrowings()
+        this.fetchCurrentBorrowings()
       } catch (error) {
         this.$message.error(error.message || '归还失败')
       }
@@ -99,4 +123,4 @@ export default {
   height: 120px;
   object-fit: contain;
 }
-</style>    
+</style>

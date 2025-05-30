@@ -4,36 +4,36 @@
     <el-input 
       v-model="searchKey" 
       placeholder="请输入图书名称" 
-      @keyup.enter="searchBooks"
+      @keyup.enter="handleSearch"
       style="width: 300px; margin-bottom: 20px"
     >
       <template #append>
-        <el-button @click="searchBooks">搜索</el-button>
+        <el-button @click="handleSearch">搜索</el-button>
       </template>
     </el-input>
     
     <el-row :gutter="20">
-      <el-col :span="6" v-for="book in recommendedBooks" :key="book.id">
+      <el-col :span="6" v-for="book in displayBooks" :key="book.id">
         <el-card shadow="hover">
           <template #header>
             <div class="clearfix">
               <span>{{ book.title }}</span>
-              <el-tag v-if="book.isNew" type="success">新书</el-tag>
+              <el-tag v-if="book.isRecommended" type="success">推荐</el-tag>
             </div>
           </template>
           <div class="book-image">
-            <img :src="book.imageUrl || 'https://picsum.photos/200/300'" alt="图书封面" class="cover">
+            <img :src="book.coverUrl || 'https://picsum.photos/200/300'" alt="图书封面" class="cover">
           </div>
           <div class="book-info">
             <p>作者: {{ book.author }}</p>
             <p>出版社: {{ book.publisher }}</p>
-            <p>出版日期: {{ book.publishDate }}</p>
+            <p>出版日期: {{ formatDate(book.publicationDate) }}</p>
             <p>库存: {{ book.stock }} 本</p>
             <el-button 
               v-if="book.stock > 0" 
               type="primary" 
               size="small" 
-              @click="borrowBook(book.id)"
+              @click="handleBorrow(book.id)"
             >
               借阅
             </el-button>
@@ -74,49 +74,78 @@ export default {
       searchKey: '',
       currentPage: 1,
       pageSize: 10,
-      total: 0
+      total: 0,
+      searchResults: [] // Store search results separately
     }
   },
   computed: {
-    ...mapState('book', ['recommendedBooks'])
+    ...mapState('book', ['recommendedBooks']),
+    displayBooks() {
+      // Show search results if available, otherwise show recommended books
+      return this.searchResults.length > 0 ? this.searchResults : this.recommendedBooks
+    }
   },
   created() {
-    this.getRecommendedBooks()
+    this.fetchRecommendedBooks()
   },
   methods: {
-    ...mapActions('book', ['getRecommendedBooks', 'borrowBook', 'searchBooks']),
+    ...mapActions('book', {
+      fetchRecommendedBooks: 'getRecommendedBooks',
+      fetchSearchBooks: 'searchBooks',
+      doBorrowBook: 'borrowBook'
+    }),
+    formatDate(dateString) {
+      if (!dateString) return '未知';
+      const date = new Date(dateString);
+      return date.toLocaleDateString();
+    },
     goBack() {
       this.$router.go(-1)
     },
     async handleCurrentChange(page) {
       this.currentPage = page
-      await this.getRecommendedBooks({ page: this.currentPage, pageSize: this.pageSize })
+      if (this.searchKey.trim()) {
+        await this.performSearch()
+      } else {
+        await this.fetchRecommendedBooks()
+      }
     },
     async handleSizeChange(size) {
       this.pageSize = size
-      await this.getRecommendedBooks({ page: this.currentPage, pageSize: this.pageSize })
-    },
-    async searchBooks() {
-      if (!this.searchKey.trim()) {
-        return this.getRecommendedBooks()
+      if (this.searchKey.trim()) {
+        await this.performSearch()
+      } else {
+        await this.fetchRecommendedBooks()
       }
+    },
+    async handleSearch() {
+      if (!this.searchKey.trim()) {
+        this.searchResults = []
+        return this.fetchRecommendedBooks()
+      }
+      await this.performSearch()
+    },
+    async performSearch() {
       try {
-        const result = await this.searchBooks({ 
-          keyword: this.searchKey.trim(),
-          page: this.currentPage,
-          pageSize: this.pageSize
+        const result = await this.fetchSearchBooks({ 
+          keyword: this.searchKey.trim()
         })
-        this.recommendedBooks = result.list
-        this.total = result.total
+        this.searchResults = result
+        this.total = result.length
       } catch (error) {
         this.$message.error(error.message || '搜索失败')
       }
     },
-    async borrowBook(bookId) {
+    async handleBorrow(bookId) {
       try {
-        await this.borrowBook(bookId)
+        await this.doBorrowBook(bookId)
         this.$message.success('借阅成功')
-        this.getRecommendedBooks()
+        // Refresh data after borrowing
+        if (this.searchKey.trim()) {
+          await this.performSearch()
+        } else {
+          await this.fetchRecommendedBooks()
+        }
       } catch (error) {
         this.$message.error(error.message || '借阅失败')
       }

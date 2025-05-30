@@ -51,8 +51,10 @@ export default {
       this.$refs.loginFormRef.resetFields()
     },
     async handleLogin() {
+      // console.log(this.loginForm);
       this.$refs.loginFormRef.validate(async valid => {
         if (valid) {
+          console.log(this.loginForm);
           try {
             await this.login(this.loginForm)
             this.$message.success('登录成功')
