@@ -21,17 +21,23 @@ export default {
       }
       
       const token = getToken()
-      if (token && !this.$store.state.user.userInfo) {
+      if (token) {
         try {
-          await this.$store.dispatch('user/getUserInfo')
-          console.log('用户会话已恢复')
+          // 只在没有用户信息时获取
+          if (!this.$store.state.user.userInfo) {
+            await this.$store.dispatch('user/getUserInfo')
+            console.log('用户会话已恢复')
+          }
         } catch (error) {
           console.error('会话恢复失败，可能 token 已过期', error)
           // 清除无效token
-          this.$store.dispatch('user/logout')
+          await this.$store.dispatch('user/logout')
           // 重定向到登录页
           this.$router.push('/login')
         }
+      } else if (this.$route.meta.requiresAuth) {
+        // 如果没有token且页面需要认证，重定向到登录页
+        this.$router.push('/login')
       }
     }
   }

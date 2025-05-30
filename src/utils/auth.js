@@ -1,6 +1,6 @@
 // src/utils/auth.js
 export function getToken() {
-  return localStorage.getItem('token')  // 改为与 store 一致的键名
+  return localStorage.getItem('token')  // 使用统一的键名 'token'
 }
 
 export function setToken(token) {
@@ -8,8 +8,7 @@ export function setToken(token) {
 }
 
 export function removeToken() {
-  localStorage.removeItem('token')
-  localStorage.removeItem('library_token')
+  localStorage.removeItem('token')  // 只移除 'token'，不再使用 'library_token'
   localStorage.removeItem('userRole')
   // 清除可能存在的会话Cookie
   document.cookie.split(";").forEach(function(c) {

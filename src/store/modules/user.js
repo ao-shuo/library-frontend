@@ -29,14 +29,26 @@ const mutations = {
 
 const actions = {
   async login({ commit, dispatch }, userInfo) {
-    const { username, password } = userInfo
-    const result = await login({ username: username.trim(), password })
-    commit('SET_TOKEN', result.token)
-    
-    // 登录后获取用户信息
-    await dispatch('getUserInfo')
-    
-    return result
+    try {
+      const { username, password } = userInfo
+      const result = await login({ username: username.trim(), password })
+      
+      // 确保 result 中有 token
+      if (!result || !result.token) {
+        throw new Error('登录返回的数据中没有token')
+      }
+      
+      // 存储 token
+      commit('SET_TOKEN', result.token)
+      
+      // 登录后获取用户信息
+      await dispatch('getUserInfo')
+      
+      return result
+    } catch (error) {
+      console.error('登录失败:', error)
+      throw error
+    }
   },
   
   // 修改注册方法，添加 name 参数

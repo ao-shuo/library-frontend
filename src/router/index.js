@@ -60,9 +60,10 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to, from, next) => {
+  console.log('路由导航开始:', to.path, '有token:', !!getToken())  // 添加调试信息
+
   // 1. 处理公开路由
   if (to.matched.some(record => record.meta.requiresAuth === false)) {
-    // 如果已登录却访问登录页，重定向到首页
     if (to.path === '/login' && getToken()) {
       next('/dashboard')
     } else {
@@ -74,6 +75,7 @@ router.beforeEach(async (to, from, next) => {
   // 2. 检查token是否存在
   const hasToken = getToken()
   if (!hasToken) {
+    console.log('没有token，重定向到登录页')
     next(`/login?redirect=${to.path}`)
     return
   }
@@ -81,9 +83,11 @@ router.beforeEach(async (to, from, next) => {
   // 3. 有token但无用户信息时获取用户信息
   if (!store.state.user.userInfo) {
     try {
+      console.log('尝试获取用户信息')
       await store.dispatch('user/getUserInfo')
+      console.log('获取用户信息成功')
     } catch (error) {
-      // 获取用户信息失败说明token无效
+      console.error('获取用户信息失败:', error)
       await store.dispatch('user/logout')
       next(`/login?redirect=${to.path}`)
       return
@@ -91,11 +95,12 @@ router.beforeEach(async (to, from, next) => {
   }
 
   // 4. 检查管理员权限
-  if (to.meta.adminOnly && store.state.user.userInfo.role !== 'admin') {
+  if (to.meta.adminOnly && store.state.user.userInfo?.role !== 'admin') {
     next('/dashboard')
     return
   }
 
+  console.log('验证通过，继续导航')
   next()
 })
 
