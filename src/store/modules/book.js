@@ -1,5 +1,11 @@
-import { getBookList, getRecommendedBooks, searchBooks, getTotalBooks as apiGetTotalBooks } from '@/api/book'
+import { 
+  getBookList, 
+  getRecommendedBooks, 
+  searchBooks,
+  getAllBooks // 添加这一行
+} from '@/api/book'
 import { borrowBook as apiBorrowBook } from '@/api/borrow'
+// import request from '@/utils/request' // 确保正确引入request
 
 const state = {
   books: [],
@@ -55,13 +61,15 @@ const actions = {
   async borrowBook(_, bookId) {
     return await apiBorrowBook(bookId)
   },
-  async getTotalBooks() {
+  // 修改 getAllBooksData action
+  getAllBooksData: async () => {
     try {
-      const response = await apiGetTotalBooks(); // 后端API
-      return response.data;
+      // 使用 api/book.js 中定义的函数
+      const response = await getAllBooks();
+      return response;
     } catch (error) {
-      console.error('获取馆藏总量失败:', error);
-      return 0;
+      console.error('获取所有图书数据失败:', error);
+      return [];
     }
   }
 }

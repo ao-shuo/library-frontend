@@ -305,7 +305,7 @@ export default {
     this.fetchDashboardData()
   },
   methods: {
-    ...mapActions('book', ['getAllBooks', 'getRecommendedBooks']),
+    ...mapActions('book', ['getAllBooks', 'getRecommendedBooks', 'getAllBooksData']),
     ...mapActions('borrow', ['getCurrentBorrowings']),
     
     /**
@@ -326,36 +326,49 @@ export default {
      * 获取仪表盘数据
      */
 async fetchDashboardData() {
+  this.loading = true;
+  
   try {
-    this.loading = true;
-    
-    // 并行获取所有数据
-    const [booksRes, recommendedRes, usersRes, borrowingsRes] = await Promise.all([
-      this.getAllBooks(),
-      this.getRecommendedBooks(),
-      this.$store.dispatch('user/getAllUsers'),
-      this.$store.dispatch('borrow/getBorrowHistory')
-    ]);
-    
-    // 添加调试日志
-    console.log('图书数据:', booksRes);
-    console.log('推荐图书数据:', recommendedRes);
-    console.log('用户数据:', usersRes);
-    console.log('借阅记录数据:', borrowingsRes);
-    
-    // 计算唯一的图书ID数量作为馆藏总量
-    const uniqueBookIds = new Set();
-    if (Array.isArray(booksRes)) {
-      booksRes.forEach(record => {
-        if (record.bookId) {
-          uniqueBookIds.add(record.bookId);
-        }
-      });
+    // 单独处理每个API调用，避免一个失败导致全部失败
+    let allBooksRes = [];
+    try {
+      allBooksRes = await this.getAllBooksData();
+      console.log('所有图书数据:', allBooksRes);
+    } catch (error) {
+      console.error('获取图书数据失败:', error);
     }
+    
+    let recommendedRes = [];
+    try {
+      recommendedRes = await this.getRecommendedBooks();
+      console.log('推荐图书数据:', recommendedRes);
+    } catch (error) {
+      console.error('获取推荐图书失败:', error);
+    }
+    
+    let usersRes = [];
+    try {
+      usersRes = await this.$store.dispatch('user/getAllUsers');
+      console.log('用户数据:', usersRes);
+    } catch (error) {
+      console.error('获取用户数据失败:', error);
+    }
+    
+    let borrowingsRes = [];
+    try {
+      borrowingsRes = await this.$store.dispatch('borrow/getBorrowHistory');
+      console.log('借阅记录数据:', borrowingsRes);
+    } catch (error) {
+      console.error('获取借阅记录失败:', error);
+    }
+    
+    // 提取图书数据数组
+    const books = Array.isArray(allBooksRes) ? allBooksRes : 
+                (allBooksRes && Array.isArray(allBooksRes.data) ? allBooksRes.data : []);
     
     // 更新统计数据
     this.statistics = {
-      totalBooks: uniqueBookIds.size,  // 使用唯一图书ID数量
+      totalBooks: books.length,  // 直接使用图书数组长度
       borrowedBooks: this.calculateBorrowedCount(Array.isArray(borrowingsRes) ? borrowingsRes : []),
       recommendedBooks: Array.isArray(recommendedRes) ? recommendedRes.length : 0,
       totalUsers: Array.isArray(usersRes) ? usersRes.length : 0
@@ -364,16 +377,15 @@ async fetchDashboardData() {
     // 打印最终的统计数据
     console.log('统计数据:', this.statistics);
     
-    // 处理图书分类数据 - 同样修改数据获取方式
-    if (Array.isArray(booksRes) && booksRes.length > 0) {
-      this.processCategoryData(booksRes);
+    // 处理图书分类数据 - 使用实际的图书数组
+    if (books.length > 0) {
+      this.processCategoryData(books);
     }
-    
-    this.loading = false;
   } catch (error) {
     console.error('获取仪表盘数据失败:', error);
-    this.loading = false;
     this.$message.error('获取数据失败，请稍后重试');
+  } finally {
+    this.loading = false;
   }
 },
     
@@ -387,32 +399,55 @@ async fetchDashboardData() {
     },
     
     /**
-     * 处理图书分类数据
+     * 处理图书分类数据 - 正确处理图书对象
      * @param {Array} books - 图书数组
      */
     processCategoryData(books) {
+      console.log('处理分类数据:', books);
+      
+      // 确保books是有效数组
+      if (!Array.isArray(books) || books.length === 0) {
+        console.warn('没有有效的图书数据');
+        this.categoryData = [];
+        return;
+      }
+      
       // 统计各分类数量
-      const categoryCount = books.reduce((acc, book) => {
+      const categoryCount = {};
+      
+      books.forEach(book => {
+        // 获取分类名称，默认为"未分类"
         const category = book.category || '未分类';
-        acc[category] = (acc[category] || 0) + 1;
-        return acc;
-      }, {});
+        
+        // 累计该分类的数量
+        if (categoryCount[category]) {
+          categoryCount[category]++;
+        } else {
+          categoryCount[category] = 1;
+        }
+      });
+      
+      console.log('分类统计:', categoryCount);
       
       // 转换为饼图所需格式并按数量降序排序
       this.categoryData = Object.entries(categoryCount)
         .map(([name, value]) => ({ name, value }))
         .sort((a, b) => b.value - a.value);
       
-      // 如果分类过多，只取前7个，其他合并为"其他"
-      if (this.categoryData.length > 7) {
+      // 如果分类过多，只取前6个，其他合并为"其他"
+      if (this.categoryData.length > 6) {
+        const topCategories = this.categoryData.slice(0, 6);
         const otherCount = this.categoryData.slice(6).reduce((sum, item) => sum + item.value, 0);
+        
         this.categoryData = [
-          ...this.categoryData.slice(0, 6),
+          ...topCategories,
           { name: '其他', value: otherCount }
         ];
       }
       
-      // 初始化图表
+      console.log('最终图表数据:', this.categoryData);
+      
+      // 在下一个DOM更新周期初始化图表
       this.$nextTick(this.initCategoryChart);
     },
     
@@ -420,53 +455,72 @@ async fetchDashboardData() {
      * 初始化分类图表
      */
     initCategoryChart() {
+      console.log('初始化图表，数据:', this.categoryData);
+      
+      // 检查之前的实例并销毁
       if (this.categoryChart) {
         this.categoryChart.dispose();
+        this.categoryChart = null;
       }
       
-      if (!this.$refs.categoryChart) return;
+      // 确保DOM元素存在
+      if (!this.$refs.categoryChart) {
+        console.error('找不到图表容器DOM元素!');
+        return;
+      }
       
-      // 创建ECharts实例
-      this.categoryChart = echarts.init(this.$refs.categoryChart);
+      // 检查数据是否为空
+      if (!this.categoryData || this.categoryData.length === 0) {
+        console.warn('没有分类数据，图表将为空');
+        return;
+      }
       
-      // 图表配置
-      const option = {
-        tooltip: {
-          trigger: 'item',
-          formatter: '{a} <br/>{b}: {c} ({d}%)'
-        },
-        legend: {
-          orient: 'vertical',
-          right: 10,
-          top: 'center',
-          data: this.categoryData.map(item => item.name)
-        },
-        series: [{
-          name: '图书分类',
-          type: 'pie',
-          radius: ['40%', '70%'],
-          avoidLabelOverlap: false,
-          itemStyle: {
-            borderRadius: 10,
-            borderColor: '#fff',
-            borderWidth: 2
+      try {
+        // 创建图表实例
+        this.categoryChart = echarts.init(this.$refs.categoryChart);
+        
+        // 配置选项
+        const option = {
+          tooltip: {
+            trigger: 'item',
+            formatter: '{a} <br/>{b}: {c} ({d}%)'
           },
-          label: { show: false },
-          emphasis: {
-            label: {
-              show: true,
-              fontSize: '18',
-              fontWeight: 'bold'
-            }
+          legend: {
+            orient: 'vertical',
+            right: 10,
+            top: 'center',
+            data: this.categoryData.map(item => item.name)
           },
-          labelLine: { show: false },
-          data: this.categoryData
-        }],
-        color: this.categoryColors
-      };
-      
-      // 设置图表选项
-      this.categoryChart.setOption(option);
+          series: [{
+            name: '图书分类',
+            type: 'pie',
+            radius: ['40%', '70%'],
+            avoidLabelOverlap: false,
+            itemStyle: {
+              borderRadius: 10,
+              borderColor: '#fff',
+              borderWidth: 2
+            },
+            label: { show: false },
+            emphasis: {
+              label: {
+                show: true,
+                fontSize: '18',
+                fontWeight: 'bold'
+              }
+            },
+            labelLine: { show: false },
+            data: this.categoryData
+          }],
+          color: this.categoryColors
+        };
+        
+        // 设置图表选项
+        this.categoryChart.setOption(option);
+        console.log('图表初始化完成');
+      } catch (error) {
+        console.error('图表初始化失败:', error);
+      }
     },
     
     /**

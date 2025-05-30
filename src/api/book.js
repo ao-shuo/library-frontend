@@ -59,4 +59,12 @@ export function deleteBook(id) {
     url: `/api/book/${id}`,
     method: 'delete'
   })
+  
+}
+// 获取所有图书（不分页）
+export function getAllBooks() {
+  return request({
+    url: '/api/book/allbooks',
+    method: 'get'
+  })
 }
