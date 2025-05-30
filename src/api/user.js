@@ -10,11 +10,12 @@ export function login(data) {
   })
 }
 
-// 用户登出
-export function logout() {
+// 用户注册
+export function register(data) {
   return request({
-    url: '/api/user/logout',
-    method: 'post'
+    url: '/api/user/register',
+    method: 'post',
+    data
   })
 }
 
@@ -26,20 +27,18 @@ export function getUserInfo() {
   })
 }
 
-// 用户注册
-export function register(data) {
+// 用户登出
+export function logout() {
   return request({
-    url: '/api/user/register',
-    method: 'post',
-    data
+    url: '/api/user/logout',
+    method: 'post'
   })
 }
 
-// 修改用户信息
-export function updateUserInfo(data) {
+// 获取所有用户
+export function getAllUsers() {
   return request({
-    url: '/api/user/update',
-    method: 'put',
-    data
+    url: '/api/user/all',
+    method: 'get'
   })
 }

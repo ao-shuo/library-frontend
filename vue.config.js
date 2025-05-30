@@ -31,7 +31,7 @@ module.exports = {
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
-        pathRewrite: null // 不重写路径
+        pathRewrite: null
       }
     }
   }

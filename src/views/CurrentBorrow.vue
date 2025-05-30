@@ -3,24 +3,15 @@
     <el-page-header @back="goBack" content="当前借阅"></el-page-header>
     
     <el-table :data="currentBorrowings" style="width: 100%">
-      <el-table-column prop="book.title" label="图书名称" width="180"></el-table-column>
-      <el-table-column prop="book.author" label="作者" width="120"></el-table-column>
-      <el-table-column prop="book.publisher" label="出版社" width="150"></el-table-column>
-      <el-table-column label="封面" width="100">
-        <template #default="scope">
-          <img 
-            :src="getBookCover(scope.row)" 
-            alt="图书封面" 
-            class="small-cover"
-          >
-        </template>
-      </el-table-column>
-      <el-table-column label="借阅日期" width="140">
+      <el-table-column prop="book.title" label="图书名称" width="200"></el-table-column>
+      <el-table-column prop="book.author" label="作者" width="150"></el-table-column>
+      <el-table-column prop="book.publisher" label="出版社" width="180"></el-table-column>
+      <el-table-column label="借阅日期" width="150">
         <template #default="scope">
           {{ formatDate(scope.row.borrowDate) }}
         </template>
       </el-table-column>
-      <el-table-column label="应还日期" width="140">
+      <el-table-column label="应还日期" width="150">
         <template #default="scope">
           {{ formatDate(scope.row.expectedReturnDate) }}
         </template>

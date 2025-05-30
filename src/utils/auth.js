@@ -1,14 +1,14 @@
 // src/utils/auth.js
 export function getToken() {
-  return localStorage.getItem('library_token')
+  return localStorage.getItem('token')  // 改为与 store 一致的键名
 }
 
 export function setToken(token) {
-  return localStorage.setItem('library_token', token)
+  return localStorage.setItem('token', token)
 }
 
 export function removeToken() {
-  return localStorage.removeItem('library_token')
+  return localStorage.removeItem('token')
 }
 
 export function setUserInfo(userInfo) {

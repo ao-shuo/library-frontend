@@ -1,49 +1,75 @@
-import { login, getUserInfo } from '@/api/user' // 删除未使用的logout
+import { login, register, getUserInfo, logout, getAllUsers } from '@/api/user'
+import { setToken, getToken, removeToken, setUserInfo, getUserInfo as getStoredUserInfo, removeUserInfo } from '@/utils/auth'
 
 const state = {
-  userInfo: JSON.parse(localStorage.getItem('userInfo')) || {},
-  token: localStorage.getItem('token') || ''
+  token: getToken(),  // 使用 auth.js 中的方法获取 token
+  userInfo: getStoredUserInfo() // 初始化时从 localStorage 获取用户信息
 }
 
 const mutations = {
-  SET_USER_INFO: (state, userInfo) => {
-    state.userInfo = userInfo
-    localStorage.setItem('userInfo', JSON.stringify(userInfo))
-  },
-  SET_TOKEN: (state, token) => {
+  SET_TOKEN(state, token) {
     state.token = token
-    localStorage.setItem('token', token)
+    setToken(token)  // 使用 auth.js 中的方法设置 token
   },
-  CLEAR_USER: (state) => {
-    state.userInfo = {}
-    state.token = ''
-    localStorage.removeItem('userInfo')
-    localStorage.removeItem('token')
+  SET_USER_INFO(state, userInfo) {
+    state.userInfo = userInfo
+    setUserInfo(userInfo)  // 保存完整的用户信息
+    if (userInfo && userInfo.role) {
+      localStorage.setItem('userRole', userInfo.role)  // 为了兼容，仍保留这一行
+    }
+  },
+  CLEAR_USER(state) {
+    state.token = null
+    state.userInfo = null
+    removeToken()
+    removeUserInfo()
+    localStorage.removeItem('userRole')
   }
 }
 
 const actions = {
-  // 登录
-  async login({ commit }, userInfo) {
+  async login({ commit, dispatch }, userInfo) {
     const { username, password } = userInfo
     const result = await login({ username: username.trim(), password })
     commit('SET_TOKEN', result.token)
+    
+    // 登录后获取用户信息
+    await dispatch('getUserInfo')
+    
     return result
   },
   
-  // 获取用户信息
-  async getUserInfo({ commit }) { // 删除未使用的state参数
+  // 修改注册方法，添加 name 参数
+  async register(_, userInfo) {
+    const { username, password, name, email } = userInfo
+    return await register({ 
+      username: username.trim(), 
+      password,
+      name: name.trim(),  // 添加 name 字段
+      email: email.trim()
+    })
+  },
+  
+  async getUserInfo({ commit }) {
     const result = await getUserInfo()
     commit('SET_USER_INFO', result)
     return result
   },
   
-  // 退出登录
-  logout({ commit }) {
-    return new Promise((resolve) => {
-      commit('CLEAR_USER')
-      resolve()
-    })
+  async logout({ commit }) {
+    await logout()
+    commit('CLEAR_USER')
+  },
+  
+  // 添加获取所有用户的方法
+  async getAllUsers() {
+    try {
+      const result = await getAllUsers()
+      return result
+    } catch (error) {
+      console.error('获取所有用户失败:', error)
+      return []
+    }
   }
 }
 
