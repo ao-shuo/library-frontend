@@ -1,21 +1,23 @@
 <template>
+  <!-- 主容器 -->
   <div class="home-container">
     <el-container>
+      <!-- 左侧边栏 -->
       <el-aside width="220px" class="sidebar">
         <div class="sidebar-logo">
           <i class="el-icon-reading"></i>
           <span>云借阅系统</span>
         </div>
+        <!-- 导航菜单 -->
         <el-menu
           :default-active="activeMenu"
           class="el-menu-vertical"
-          @open="handleOpen"
-          @close="handleClose"
           router
           background-color="#304156"
           text-color="#bfcbd9"
           active-text-color="#409EFF"
         >
+          <!-- 图书管理菜单 -->
           <el-sub-menu index="1">
             <template #title>
               <i class="el-icon-menu"></i>
@@ -30,6 +32,8 @@
               <span>图书管理</span>
             </el-menu-item>
           </el-sub-menu>
+          
+          <!-- 借阅管理菜单 -->
           <el-sub-menu index="2">
             <template #title>
               <i class="el-icon-s-cooperation"></i>
@@ -44,13 +48,18 @@
               <span>借阅记录</span>
             </el-menu-item>
           </el-sub-menu>
+          
+          <!-- 系统概览菜单 -->
           <el-menu-item index="/dashboard">
             <i class="el-icon-s-data"></i>
             <span>系统概览</span>
           </el-menu-item>
         </el-menu>
       </el-aside>
+
+      <!-- 右侧主内容区 -->
       <el-container>
+        <!-- 顶部导航栏 -->
         <el-header height="60px" class="main-header">
           <div class="header-content">
             <div class="toggle-sidebar">
@@ -64,8 +73,8 @@
               <el-badge :value="5" class="notification-badge">
                 <i class="el-icon-bell"></i>
               </el-badge>
-              <el-avatar size="small" :src="userInfo.avatar || defaultAvatar"></el-avatar>
-              <span class="username">{{ userInfo.name || userInfo.username || '游客' }}</span>
+              <el-avatar size="small" :src="userInfo?.avatar || defaultAvatar"></el-avatar>
+              <span class="username">{{ userInfo?.name || userInfo?.username || '游客' }}</span>
               <el-dropdown @command="handleCommand" trigger="click">
                 <span class="el-dropdown-link">
                   <i class="el-icon-caret-bottom"></i>
@@ -84,7 +93,6 @@
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
-              <!-- 添加独立的退出按钮 -->
               <el-button
                 type="danger"
                 size="small"
@@ -98,23 +106,26 @@
           </div>
         </el-header>
         
+        <!-- 主内容区域 -->
         <el-main>
           <!-- 系统首页概览内容 -->
           <div v-if="$route.path === '/dashboard' || $route.path === '/'">
+            <!-- 概览卡片区域 -->
             <el-row :gutter="20" class="overview-cards">
+              <!-- 馆藏总量卡片 -->
               <el-col :span="6">
-                <!-- 概览卡片区域修改 -->
-<el-card shadow="hover" class="overview-card book-total">
-  <div class="card-icon">
-    <i class="el-icon-notebook-2"></i>
-  </div>
-  <div class="card-content">
-    <div class="card-title">馆藏总量</div>
-    <div class="card-value">{{ statistics.totalBooks || 0 }}</div>
-  </div>
-</el-card>
-
+                <el-card shadow="hover" class="overview-card book-total">
+                  <div class="card-icon">
+                    <i class="el-icon-notebook-2"></i>
+                  </div>
+                  <div class="card-content">
+                    <div class="card-title">馆藏总量</div>
+                    <div class="card-value">{{ statistics.totalBooks }}</div>
+                  </div>
+                </el-card>
               </el-col>
+              
+              <!-- 借出总数卡片 -->
               <el-col :span="6">
                 <el-card shadow="hover" class="overview-card borrowed">
                   <div class="card-icon">
@@ -122,12 +133,12 @@
                   </div>
                   <div class="card-content">
                     <div class="card-title">借出总数</div>
-                    <div class="card-value">{{ statistics.borrowedBooks || 0 }}</div>
-                    <div class="card-footer">
-                    </div>
+                    <div class="card-value">{{ statistics.borrowedBooks }}</div>
                   </div>
                 </el-card>
               </el-col>
+              
+              <!-- 推荐图书卡片 -->
               <el-col :span="6">
                 <el-card shadow="hover" class="overview-card recommended">
                   <div class="card-icon">
@@ -135,41 +146,41 @@
                   </div>
                   <div class="card-content">
                     <div class="card-title">推荐图书</div>
-                    <div class="card-value">{{ statistics.recommendedBooks || 0 }}</div>
-                    <div class="card-footer">
-                    </div>
+                    <div class="card-value">{{ statistics.recommendedBooks }}</div>
                   </div>
                 </el-card>
               </el-col>
+              
+              <!-- 用户总数卡片 -->
               <el-col :span="6">
-                <!-- 将借阅人数改为用户总数 -->
-<el-card shadow="hover" class="overview-card users">
-  <div class="card-icon">
-    <i class="el-icon-user"></i>
-  </div>
-  <div class="card-content">
-    <div class="card-title">用户总数</div>
-    <div class="card-value">{{ statistics.totalUsers || 0 }}</div>
-  </div>
-</el-card>
+                <el-card shadow="hover" class="overview-card users">
+                  <div class="card-icon">
+                    <i class="el-icon-user"></i>
+                  </div>
+                  <div class="card-content">
+                    <div class="card-title">用户总数</div>
+                    <div class="card-value">{{ statistics.totalUsers }}</div>
+                  </div>
+                </el-card>
               </el-col>
             </el-row>
             
+            <!-- 图表区域 -->
             <el-row :gutter="20" class="charts-row">
+              <!-- 借阅趋势图表 -->
               <el-col :span="16">
                 <el-card shadow="hover" class="chart-card">
                   <template #header>
-  <div class="card-header">
-    <span>近期借阅趋势</span>
-    <el-radio-group v-model="timeRange" size="small">
-      <el-radio-button label="week">周</el-radio-button>
-      <el-radio-button label="month">月</el-radio-button>
-      <el-radio-button label="year">年</el-radio-button>
-    </el-radio-group>
-  </div>
-</template>
+                    <div class="card-header">
+                      <span>近期借阅趋势</span>
+                      <el-radio-group v-model="timeRange" size="small">
+                        <el-radio-button label="week">周</el-radio-button>
+                        <el-radio-button label="month">月</el-radio-button>
+                        <el-radio-button label="year">年</el-radio-button>
+                      </el-radio-group>
+                    </div>
+                  </template>
                   <div class="borrow-trend-chart" style="height: 350px;">
-                    <!-- 这里可以集成ECharts等图表库 -->
                     <div class="chart-placeholder">
                       <i class="el-icon-data-line"></i>
                       <p>借阅趋势图表</p>
@@ -177,22 +188,25 @@
                   </div>
                 </el-card>
               </el-col>
+              
+              <!-- 图书分类图表 -->
               <el-col :span="8">
                 <el-card shadow="hover" class="chart-card">
                   <template #header>
-  <div class="card-header">
-    <span>图书分类占比</span>
-  </div>
-</template>
+                    <div class="card-header">
+                      <span>图书分类占比</span>
+                    </div>
+                  </template>
                   <div class="category-chart" style="height: 350px;">
-                    <!-- 添加加载状态 -->
+                    <!-- 加载状态 -->
                     <el-empty v-if="loading" description="数据加载中...">
                       <template #image>
                         <i class="el-icon-loading" style="font-size: 30px;"></i>
                       </template>
                     </el-empty>
+                    <!-- 无数据状态 -->
                     <el-empty v-else-if="categoryData.length === 0" description="暂无分类数据"></el-empty>
-                    <!-- ECharts 容器 -->
+                    <!-- 图表容器 -->
                     <div v-else ref="categoryChart" class="chart-container"></div>
                   </div>
                 </el-card>
@@ -219,7 +233,7 @@ import {
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 
-// 注册必要的组件
+// 注册必要的ECharts组件
 echarts.use([
   TitleComponent,
   TooltipComponent,
@@ -233,46 +247,37 @@ export default {
   data() {
     return {
       defaultAvatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png',
-      timeRange: 'month',
-      statistics: {
-        totalBooks: 2846,
-        borrowedBooks: 315,
-        recommendedBooks: 78,
-        activeUsers: 423
+      timeRange: 'month', // 时间范围选择
+      statistics: {        // 统计数据，初始化为0
+        totalBooks: 0,     // 馆藏总量
+        borrowedBooks: 0,  // 借出总数
+        recommendedBooks: 0, // 推荐图书数
+        totalUsers: 0      // 用户总数
       },
-      latestBooks: [
-        { title: '人工智能导论', author: '李明', createTime: '2023-05-15' },
-        { title: '数据结构与算法', author: '张三', createTime: '2023-05-12' },
-        { title: '机器学习实战', author: '王五', createTime: '2023-05-10' },
-        { title: '网络安全基础', author: '赵六', createTime: '2023-05-08' },
-        { title: '云计算架构', author: '刘七', createTime: '2023-05-06' }
-      ],
-      popularBooks: [
-        { title: '深度学习入门', borrowCount: 128, category: '计算机科学' },
-        { title: '摄影艺术', borrowCount: 98, category: '艺术' },
-        { title: '经济学原理', borrowCount: 85, category: '经济' },
-        { title: '心理学与生活', borrowCount: 72, category: '心理学' },
-        { title: '时间简史', borrowCount: 67, category: '科学' }
-      ],
-      loading: true, // 添加加载状态
-      categoryData: [],
-      categoryChart: null,
-      categoryColors: [
+      loading: true,      // 加载状态
+      categoryData: [],    // 分类数据
+      categoryChart: null, // ECharts实例
+      categoryColors: [    // 分类图表颜色
         '#1890ff', '#13c2c2', '#52c41a', '#faad14', '#f5222d',
         '#722ed1', '#eb2f96', '#fa8c16', '#a0d911', '#fadb14'
       ]
     }
   },
   computed: {
-    ...mapState('user', ['userInfo']),
+    ...mapState('user', ['userInfo']), // 从Vuex获取用户信息
+    
+    // 当前激活的菜单项
     activeMenu() {
       return this.$route.path
     },
+    
+    // 是否是管理员
     isAdmin() {
       return this.userInfo && this.userInfo.role === 'admin'
     },
+    
+    // 面包屑文本
     getBreadcrumbText() {
-      const path = this.$route.path
       const pathMap = {
         '/': '系统概览',
         '/dashboard': '系统概览',
@@ -281,136 +286,150 @@ export default {
         '/current-borrow': '当前借阅',
         '/borrow-record': '借阅记录'
       }
-      return pathMap[path] || '页面不存在'
+      return pathMap[this.$route.path] || '页面不存在'
     }
   },
   mounted() {
-    // 在组件挂载后初始化图表
-    this.$nextTick(() => {
-      window.addEventListener('resize', this.resizeChart);
-    });
+    // 添加窗口大小变化监听
+    window.addEventListener('resize', this.resizeChart);
   },
   beforeUnmount() {
-    // 组件销毁前移除事件监听
+    // 组件销毁前移除监听并销毁图表
     window.removeEventListener('resize', this.resizeChart);
     if (this.categoryChart) {
       this.categoryChart.dispose();
     }
   },
   created() {
-    // 在这里获取统计数据
+    // 组件创建时获取数据
     this.fetchDashboardData()
   },
   methods: {
     ...mapActions('book', ['getAllBooks', 'getRecommendedBooks']),
     ...mapActions('borrow', ['getCurrentBorrowings']),
     
-    handleOpen(key, keyPath) {
-      console.log(key, keyPath)
-    },
-    handleClose(key, keyPath) {
-      console.log(key, keyPath)
-    },
-  // 修改 handleCommand 方法，使用新的 handleLogout 方法
-  handleCommand(command) {
-   if (command === 'logout') {
-       this.handleLogout(); // 使用上面定义的方法
-    } else if (command === 'profile') {
-      this.$message.info('个人信息页面开发中');
-    } else if (command === 'changePwd') {
-     this.$message.info('修改密码页面开发中');
-    }
-  },  
-    formatDate(dateString) {
-      if (!dateString) return '未知'
-      const date = new Date(dateString)
-      return date.toLocaleDateString()
-    },
-    async fetchDashboardData() {
-      try {
-        this.loading = true;
-        // 获取所有数据
-        const booksResult = await this.getAllBooks();
-        const recommendedResult = await this.getRecommendedBooks();
-        const borrowingsResult = await this.getCurrentBorrowings();
-        const usersResult = await this.$store.dispatch('user/getAllUsers');
-        
-        // 更新统计数据
-        this.statistics = {
-          totalBooks: booksResult?.total || this.statistics.totalBooks,
-          borrowedBooks: borrowingsResult?.length || this.statistics.borrowedBooks,
-          recommendedBooks: recommendedResult?.length || this.statistics.recommendedBooks,
-          totalUsers: usersResult?.length || 0
-        }
-        
-        // 处理图书分类数据
-        if (booksResult && booksResult.list && booksResult.list.length > 0) {
-          this.processCategoryData(booksResult.list);
-        }
-        
-        this.loading = false;
-      } catch (error) {
-        console.error('获取仪表盘数据失败:', error);
-        this.loading = false;
+    /**
+     * 处理下拉菜单命令
+     * @param {string} command - 命令类型
+     */
+    handleCommand(command) {
+      if (command === 'logout') {
+        this.handleLogout();
+      } else if (command === 'profile') {
+        this.$message.info('个人信息页面开发中');
+      } else if (command === 'changePwd') {
+        this.$message.info('修改密码页面开发中');
       }
     },
-    // 处理分类数据
-    processCategoryData(books) {
-      // 统计各分类数量
-      const categoryCount = {};
-      
-      books.forEach(book => {
-        const category = book.category || '未分类';
-        if (categoryCount[category]) {
-          categoryCount[category]++;
-        } else {
-          categoryCount[category] = 1;
+    
+    /**
+     * 获取仪表盘数据
+     */
+async fetchDashboardData() {
+  try {
+    this.loading = true;
+    
+    // 并行获取所有数据
+    const [booksRes, recommendedRes, usersRes, borrowingsRes] = await Promise.all([
+      this.getAllBooks(),
+      this.getRecommendedBooks(),
+      this.$store.dispatch('user/getAllUsers'),
+      this.$store.dispatch('borrow/getBorrowHistory')
+    ]);
+    
+    // 添加调试日志
+    console.log('图书数据:', booksRes);
+    console.log('推荐图书数据:', recommendedRes);
+    console.log('用户数据:', usersRes);
+    console.log('借阅记录数据:', borrowingsRes);
+    
+    // 计算唯一的图书ID数量作为馆藏总量
+    const uniqueBookIds = new Set();
+    if (Array.isArray(booksRes)) {
+      booksRes.forEach(record => {
+        if (record.bookId) {
+          uniqueBookIds.add(record.bookId);
         }
       });
+    }
+    
+    // 更新统计数据
+    this.statistics = {
+      totalBooks: uniqueBookIds.size,  // 使用唯一图书ID数量
+      borrowedBooks: this.calculateBorrowedCount(Array.isArray(borrowingsRes) ? borrowingsRes : []),
+      recommendedBooks: Array.isArray(recommendedRes) ? recommendedRes.length : 0,
+      totalUsers: Array.isArray(usersRes) ? usersRes.length : 0
+    };
+    
+    // 打印最终的统计数据
+    console.log('统计数据:', this.statistics);
+    
+    // 处理图书分类数据 - 同样修改数据获取方式
+    if (Array.isArray(booksRes) && booksRes.length > 0) {
+      this.processCategoryData(booksRes);
+    }
+    
+    this.loading = false;
+  } catch (error) {
+    console.error('获取仪表盘数据失败:', error);
+    this.loading = false;
+    this.$message.error('获取数据失败，请稍后重试');
+  }
+},
+    
+    /**
+     * 计算未归还的图书数量
+     * @param {Array} borrowRecords - 借阅记录数组
+     * @returns {number} 未归还的图书数量
+     */
+    calculateBorrowedCount(borrowRecords) {
+      return borrowRecords.filter(record => !record.actualReturnDate).length;
+    },
+    
+    /**
+     * 处理图书分类数据
+     * @param {Array} books - 图书数组
+     */
+    processCategoryData(books) {
+      // 统计各分类数量
+      const categoryCount = books.reduce((acc, book) => {
+        const category = book.category || '未分类';
+        acc[category] = (acc[category] || 0) + 1;
+        return acc;
+      }, {});
       
-      // 转换为饼图所需的数据格式
-      this.categoryData = Object.keys(categoryCount).map(name => {
-        return {
-          name: name,
-          value: categoryCount[name]
-        };
-      });
-      
-      // 按数量降序排序
-      this.categoryData.sort((a, b) => b.value - a.value);
+      // 转换为饼图所需格式并按数量降序排序
+      this.categoryData = Object.entries(categoryCount)
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value);
       
       // 如果分类过多，只取前7个，其他合并为"其他"
       if (this.categoryData.length > 7) {
-        const topCategories = this.categoryData.slice(0, 6);
-        const otherCategories = this.categoryData.slice(6);
-        
-        const otherCount = otherCategories.reduce((sum, item) => sum + item.value, 0);
-        
-        topCategories.push({
-          name: '其他',
-          value: otherCount
-        });
-        
-        this.categoryData = topCategories;
+        const otherCount = this.categoryData.slice(6).reduce((sum, item) => sum + item.value, 0);
+        this.categoryData = [
+          ...this.categoryData.slice(0, 6),
+          { name: '其他', value: otherCount }
+        ];
       }
       
       // 初始化图表
-      this.$nextTick(() => {
-        this.initCategoryChart();
-      });
+      this.$nextTick(this.initCategoryChart);
     },
     
-    // 初始化分类图表
+    /**
+     * 初始化分类图表
+     */
     initCategoryChart() {
       if (this.categoryChart) {
         this.categoryChart.dispose();
       }
       
-      // 确保DOM元素存在
       if (!this.$refs.categoryChart) return;
       
+      // 创建ECharts实例
       this.categoryChart = echarts.init(this.$refs.categoryChart);
       
+      // 图表配置
       const option = {
         tooltip: {
           trigger: 'item',
@@ -422,65 +441,67 @@ export default {
           top: 'center',
           data: this.categoryData.map(item => item.name)
         },
-        series: [
-          {
-            name: '图书分类',
-            type: 'pie',
-            radius: ['40%', '70%'],
-            avoidLabelOverlap: false,
-            itemStyle: {
-              borderRadius: 10,
-              borderColor: '#fff',
-              borderWidth: 2
-            },
+        series: [{
+          name: '图书分类',
+          type: 'pie',
+          radius: ['40%', '70%'],
+          avoidLabelOverlap: false,
+          itemStyle: {
+            borderRadius: 10,
+            borderColor: '#fff',
+            borderWidth: 2
+          },
+          label: { show: false },
+          emphasis: {
             label: {
-              show: false,
-              position: 'center'
-            },
-            emphasis: {
-              label: {
-                show: true,
-                fontSize: '18',
-                fontWeight: 'bold'
-              }
-            },
-            labelLine: {
-              show: false
-            },
-            data: this.categoryData
-          }
-        ],
+              show: true,
+              fontSize: '18',
+              fontWeight: 'bold'
+            }
+          },
+          labelLine: { show: false },
+          data: this.categoryData
+        }],
         color: this.categoryColors
       };
       
+      // 设置图表选项
       this.categoryChart.setOption(option);
     },
     
-    // 响应窗口大小变化
+    /**
+     * 响应窗口大小变化，重新调整图表大小
+     */
     resizeChart() {
       if (this.categoryChart) {
         this.categoryChart.resize();
       }
     },
     
-    // 专门的退出方法
+    /**
+     * 处理退出登录
+     */
     async handleLogout() {
       try {
+        // 先设置临时用户信息避免渲染错误
+        this.$store.commit('user/SET_USER_INFO', { 
+          name: '游客',
+          username: '游客',
+          avatar: this.defaultAvatar
+        });
+        
+        // 调用登出接口
         await this.$store.dispatch('user/logout');
         this.$message.success('退出登录成功');
         
-        // 使用 window.location.href 而不是 router.push 确保完全刷新页面
+        // 完全刷新页面确保状态清除
         window.location.href = '/login';
       } catch (error) {
         console.error('退出失败:', error);
         this.$message.error('退出失败，正在尝试强制登出...');
         
-        // 即使出错，也强制清除所有状态并跳转到登录页
-        localStorage.removeItem('token');
-        localStorage.removeItem('userInfo');
-        localStorage.removeItem('userRole');
-        localStorage.removeItem('library_token');
-        
+        // 强制清除所有状态
+        localStorage.clear();
         window.location.href = '/login';
       }
     }
@@ -489,11 +510,13 @@ export default {
 </script>
 
 <style scoped>
+/* 主容器样式 */
 .home-container {
   height: 100vh;
   overflow: hidden;
 }
 
+/* 侧边栏样式 */
 .sidebar {
   background-color: #304156;
   transition: width 0.3s;
@@ -521,6 +544,7 @@ export default {
   border-right: none;
 }
 
+/* 顶部导航栏样式 */
 .main-header {
   background-color: #fff;
   box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
@@ -576,6 +600,7 @@ export default {
   color: #606266;
 }
 
+/* 主内容区域样式 */
 .el-main {
   background-color: #f0f2f5;
   padding: 20px;
@@ -617,26 +642,10 @@ export default {
   margin-bottom: 8px;
 }
 
-.card-footer {
-  font-size: 12px;
-  color: #909399;
-}
-
-.increase {
-  color: #67c23a;
-  margin-left: 5px;
-}
-
-.decrease {
-  color: #f56c6c;
-  margin-left: 5px;
-}
-
-/* 不同卡片的样式 */
+/* 不同卡片的颜色样式 */
 .book-total .card-icon {
   color: rgba(24, 144, 255, 0.25);
 }
-
 .book-total .card-value {
   color: #1890ff;
 }
@@ -644,7 +653,6 @@ export default {
 .borrowed .card-icon {
   color: rgba(250, 173, 20, 0.25);
 }
-
 .borrowed .card-value {
   color: #faad14;
 }
@@ -652,7 +660,6 @@ export default {
 .recommended .card-icon {
   color: rgba(245, 34, 45, 0.25);
 }
-
 .recommended .card-value {
   color: #f5222d;
 }
@@ -660,7 +667,6 @@ export default {
 .users .card-icon {
   color: rgba(82, 196, 26, 0.25);
 }
-
 .users .card-value {
   color: #52c41a;
 }
@@ -694,7 +700,6 @@ export default {
   margin-bottom: 10px;
 }
 
-/* 添加到现有的 style 部分 */
 .chart-container {
   width: 100%;
   height: 100%;

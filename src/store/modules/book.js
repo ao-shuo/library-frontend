@@ -1,4 +1,4 @@
-import { getBookList, getRecommendedBooks, searchBooks } from '@/api/book'
+import { getBookList, getRecommendedBooks, searchBooks, getTotalBooks as apiGetTotalBooks } from '@/api/book'
 import { borrowBook as apiBorrowBook } from '@/api/borrow'
 
 const state = {
@@ -54,6 +54,15 @@ const actions = {
   },
   async borrowBook(_, bookId) {
     return await apiBorrowBook(bookId)
+  },
+  async getTotalBooks() {
+    try {
+      const response = await apiGetTotalBooks(); // 后端API
+      return response.data;
+    } catch (error) {
+      console.error('获取馆藏总量失败:', error);
+      return 0;
+    }
   }
 }
 
