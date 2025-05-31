@@ -272,27 +272,40 @@ export default {
         this.$refs.bookFormRef.resetFields()
       }
     },
-    submitForm() {
-      this.$refs.bookFormRef.validate(async valid => {
-        if (valid) {
-          try {
-            if (this.dialogType === 'add') {
-              await this.addBookAction(this.bookForm)
-              this.$message.success('添加成功')
-            } else {
-              await this.updateBookAction(this.bookForm.id, this.bookForm)
-              this.$message.success('更新成功')
-            }
-            this.dialogVisible = false
-            this.fetchBooks()
-          } catch (error) {
-            this.$message.error(error.message || (this.dialogType === 'add' ? '添加失败' : '更新失败'))
+submitForm() {
+  this.$refs.bookFormRef.validate(async valid => {
+    if (valid) {
+      try {
+        // 深拷贝表单数据，避免直接修改原始对象
+        const formData = JSON.parse(JSON.stringify(this.bookForm));
+        
+        // 确保日期格式正确
+        if (formData.publicationDate && typeof formData.publicationDate === 'string') {
+          // 如果日期是无效的格式模板，设为空
+          if (formData.publicationDate.includes('yyyy') || !formData.publicationDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
+            formData.publicationDate = null;
           }
-        } else {
-          return false
         }
-      })
+        
+        // 其他字段处理...
+        
+        if (this.dialogType === 'add') {
+          await this.addBookAction(formData);
+          this.$message.success('添加成功');
+        } else {
+          await this.updateBookAction(formData);
+          this.$message.success('更新成功');
+        }
+        this.dialogVisible = false;
+        this.fetchBooks();
+      } catch (error) {
+        this.$message.error(error.message || (this.dialogType === 'add' ? '添加失败' : '更新失败'));
+      }
+    } else {
+      return false;
     }
+  });
+}
   }
 }
 </script>

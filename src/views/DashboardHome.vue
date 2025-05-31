@@ -17,21 +17,25 @@
           text-color="#bfcbd9"
           active-text-color="#409EFF"
         >
-          <!-- 图书管理菜单 -->
-          <el-sub-menu index="1">
-            <template #title>
-              <i class="el-icon-menu"></i>
-              <span>图书管理</span>
-            </template>
-            <el-menu-item index="/recommend">
-              <i class="el-icon-s-promotion"></i>
-              <span>新书推荐</span>
-            </el-menu-item>
-            <el-menu-item index="/book-manage" v-if="isAdmin">
-              <i class="el-icon-s-order"></i>
-              <span>图书管理</span>
-            </el-menu-item>
-          </el-sub-menu>
+<!-- 图书管理菜单 -->
+<el-sub-menu index="1">
+  <template #title>
+    <i class="el-icon-reading"></i>
+    <span>图书服务</span>
+  </template>
+  <el-menu-item index="/all-books">
+    <i class="el-icon-collection"></i>
+    <span>所有图书</span>
+  </el-menu-item>
+  <el-menu-item index="/book-recommend"> <!-- 确保这里是 /book-recommend -->
+    <i class="el-icon-star-on"></i>
+    <span>推荐图书</span>
+  </el-menu-item>
+  <el-menu-item index="/book-manage" v-if="isAdmin">
+    <i class="el-icon-s-order"></i>
+    <span>图书管理</span>
+  </el-menu-item>
+</el-sub-menu>
           
           <!-- 借阅管理菜单 -->
           <el-sub-menu index="2">
@@ -329,60 +333,49 @@ async fetchDashboardData() {
   this.loading = true;
   
   try {
-    // 单独处理每个API调用，避免一个失败导致全部失败
-    let allBooksRes = [];
-    try {
-      allBooksRes = await this.getAllBooksData();
-      console.log('所有图书数据:', allBooksRes);
-    } catch (error) {
-      console.error('获取图书数据失败:', error);
+    // 调用后端统计API，一次获取所有数据
+    const response = await this.$store.dispatch('dashboard/getStats');
+    console.log('仪表盘原始响应:', response);
+    
+    // 检查响应是否有效
+    if (!response) {
+      throw new Error('获取仪表盘数据失败：响应为空');
     }
     
-    let recommendedRes = [];
-    try {
-      recommendedRes = await this.getRecommendedBooks();
-      console.log('推荐图书数据:', recommendedRes);
-    } catch (error) {
-      console.error('获取推荐图书失败:', error);
+    // 从响应中提取数据
+    let statsData = response;
+    
+    // 如果响应有data属性，使用data属性
+    if (response.data) {
+      statsData = response.data;
     }
     
-    let usersRes = [];
-    try {
-      usersRes = await this.$store.dispatch('user/getAllUsers');
-      console.log('用户数据:', usersRes);
-    } catch (error) {
-      console.error('获取用户数据失败:', error);
-    }
-    
-    let borrowingsRes = [];
-    try {
-      borrowingsRes = await this.$store.dispatch('borrow/getBorrowHistory');
-      console.log('借阅记录数据:', borrowingsRes);
-    } catch (error) {
-      console.error('获取借阅记录失败:', error);
-    }
-    
-    // 提取图书数据数组
-    const books = Array.isArray(allBooksRes) ? allBooksRes : 
-                (allBooksRes && Array.isArray(allBooksRes.data) ? allBooksRes.data : []);
+    console.log('处理后的统计数据:', statsData);
     
     // 更新统计数据
     this.statistics = {
-      totalBooks: books.length,  // 直接使用图书数组长度
-      borrowedBooks: this.calculateBorrowedCount(Array.isArray(borrowingsRes) ? borrowingsRes : []),
-      recommendedBooks: Array.isArray(recommendedRes) ? recommendedRes.length : 0,
-      totalUsers: Array.isArray(usersRes) ? usersRes.length : 0
+      totalBooks: statsData.totalBooks || 0,
+      borrowedBooks: statsData.borrowedBooks || 0,
+      recommendedBooks: statsData.recommendedBooks || 0,
+      totalUsers: statsData.totalUsers || 0
     };
     
-    // 打印最终的统计数据
-    console.log('统计数据:', this.statistics);
-    
-    // 处理图书分类数据 - 使用实际的图书数组
-    if (books.length > 0) {
-      this.processCategoryData(books);
+    // 更新分类数据
+    if (statsData.categoryStats && statsData.categoryStats.length > 0) {
+      this.categoryData = statsData.categoryStats;
+      this.$nextTick(this.initCategoryChart);
     }
+    
+    console.log('最终统计数据:', this.statistics);
   } catch (error) {
     console.error('获取仪表盘数据失败:', error);
+    // 设置默认统计数据避免UI显示undefined
+    this.statistics = {
+      totalBooks: 0,
+      borrowedBooks: 0,
+      recommendedBooks: 0,
+      totalUsers: 0
+    };
     this.$message.error('获取数据失败，请稍后重试');
   } finally {
     this.loading = false;

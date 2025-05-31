@@ -4,8 +4,9 @@ import request from '@/utils/request'
 // 借书
 export function borrowBook(bookId) {
   return request({
-    url: `/api/borrow/book/${bookId}`,
-    method: 'post'
+    url: '/api/borrow/book',
+    method: 'post',
+    data: { bookId }
   })
 }
 

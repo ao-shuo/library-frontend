@@ -39,29 +39,35 @@ service.interceptors.request.use(
 // 响应拦截器
 service.interceptors.response.use(
   response => {
-    // 打印响应数据，帮助调试
-    devLog('收到响应:', response.data)
+    const res = response.data;
     
-    const res = response.data
+    // 记录响应
+    console.log(`[DEV API] 收到响应:`, res);
     
-    // 判断请求是否成功
-    if (res.code !== 200) {
-      ElMessage({
-        message: res.message || '请求失败',
-        type: 'error',
-        duration: 5000 // 增加显示时间，便于阅读错误信息
-      })
-      
-      // 401: 未登录或token过期
-      if (res.code === 401) {
-        localStorage.removeItem('library_token')
-        localStorage.removeItem('userInfo')
-        router.push('/login')
+    // 处理不同的响应格式
+    if (res.code !== undefined) {
+      // 标准响应格式 {code, message, data}
+      if (res.code === 200) {
+        return res.data;  // 只返回data部分
+      } else {
+        ElMessage({
+          message: res.message || '请求失败',
+          type: 'error',
+          duration: 5000 // 增加显示时间，便于阅读错误信息
+        })
+        
+        // 401: 未登录或token过期
+        if (res.code === 401) {
+          localStorage.removeItem('token')  // 使用 'token' 而不是 'library_token'
+          localStorage.removeItem('userInfo')
+          router.push('/login')
+        }
+        
+        return Promise.reject(new Error(res.message || '请求失败'))
       }
-      
-      return Promise.reject(new Error(res.message || '请求失败'))
     } else {
-      return res.data
+      // 直接返回整个响应
+      return res;
     }
   },
   error => {

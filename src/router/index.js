@@ -29,7 +29,7 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
-    path: '/recommend',
+    path: '/book-recommend', // 修改为 /book-recommend 而不是 /recommend
     name: 'BookRecommend',
     component: BookRecommend,
     meta: { requiresAuth: true }
@@ -51,6 +51,15 @@ const routes = [
     name: 'BorrowRecord',
     component: BorrowRecord,
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/all-books',
+    name: 'AllBooks',
+    component: () => import('@/views/AllBooks.vue'),
+    meta: {
+      requiresAuth: true,
+      title: '所有图书'
+    }
   }
 ]
 
