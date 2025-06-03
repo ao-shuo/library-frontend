@@ -112,8 +112,47 @@
         <el-form-item label="描述" prop="description">
           <el-input type="textarea" v-model="bookForm.description"></el-input>
         </el-form-item>
-        <el-form-item label="封面URL" prop="coverUrl">
-          <el-input v-model="bookForm.coverUrl"></el-input>
+        <el-form-item label="封面" prop="coverUrl">
+          <div class="cover-upload-container">
+            <!-- 图片预览 -->
+            <div class="cover-preview-area">
+              <img v-if="bookForm.coverUrl" :src="bookForm.coverUrl" class="cover-preview" />
+              <div v-else class="empty-cover">
+                <i class="el-icon-picture-outline"></i>
+                <span>暂无封面</span>
+              </div>
+            </div>
+            
+            <!-- 上传和输入区域 -->
+            <div class="cover-input-area">
+              <el-input 
+                v-model="bookForm.coverUrl" 
+                placeholder="封面图片URL"
+                class="cover-url-input"
+              ></el-input>
+              
+              <div class="upload-area">
+                <el-input 
+                  v-model="customFileName" 
+                  placeholder="自定义文件名(可选)"
+                  class="filename-input"
+                ></el-input>
+                
+                <el-upload
+                  class="cover-uploader"
+                  action="/api/upload/cover"
+                  :headers="uploadHeaders"
+                  :data="{ customFileName: customFileName }"
+                  :show-file-list="false"
+                  :on-success="handleUploadSuccess"
+                  :on-error="handleUploadError"
+                  :before-upload="beforeUpload"
+                >
+                  <el-button type="primary">上传封面</el-button>
+                </el-upload>
+              </div>
+            </div>
+          </div>
         </el-form-item>
         <el-form-item label="库存" prop="stock">
           <el-input-number v-model="bookForm.stock" :min="0"></el-input-number>
@@ -157,6 +196,10 @@ export default {
         coverUrl: '',
         stock: 0,
         isRecommended: false
+      },
+      customFileName: '', // 自定义文件名
+      uploadHeaders: {
+        'X-Requested-With': 'XMLHttpRequest'
       },
       rules: {
         title: [
@@ -267,6 +310,7 @@ export default {
         stock: 0,
         isRecommended: false
       }
+      this.customFileName = ''
       // 如果表单已经被验证过，需要清除验证结果
       if (this.$refs.bookFormRef) {
         this.$refs.bookFormRef.resetFields()
@@ -276,18 +320,23 @@ submitForm() {
   this.$refs.bookFormRef.validate(async valid => {
     if (valid) {
       try {
-        // 深拷贝表单数据，避免直接修改原始对象
+        // 深拷贝表单数据
         const formData = JSON.parse(JSON.stringify(this.bookForm));
+        
+        // 移除后端不支持的字段
+        if (formData.available !== undefined) {
+          delete formData.available;
+        }
         
         // 确保日期格式正确
         if (formData.publicationDate && typeof formData.publicationDate === 'string') {
-          // 如果日期是无效的格式模板，设为空
           if (formData.publicationDate.includes('yyyy') || !formData.publicationDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
             formData.publicationDate = null;
           }
         }
         
-        // 其他字段处理...
+        // 添加日志便于调试
+        console.log('提交的图书数据:', formData);
         
         if (this.dialogType === 'add') {
           await this.addBookAction(formData);
@@ -305,6 +354,36 @@ submitForm() {
       return false;
     }
   });
+},
+handleUploadSuccess(response) {
+  console.log('上传成功，响应:', response);
+  if (response.code === 200) {
+    this.bookForm.coverUrl = response.data;
+    this.$message.success('封面上传成功');
+  } else {
+    this.$message.error(response.message || '上传失败');
+  }
+},
+handleUploadError(err) {
+  console.error('上传失败:', err);
+  this.$message.error('封面上传失败，请稍后重试');
+},
+beforeUpload(file) {
+  // 检查文件类型
+  const isImage = file.type.startsWith('image/');
+  if (!isImage) {
+    this.$message.error('只能上传图片文件!');
+    return false;
+  }
+  
+  // 检查文件大小 (最大2MB)
+  const isLt2M = file.size / 1024 / 1024 < 2;
+  if (!isLt2M) {
+    this.$message.error('图片大小不能超过2MB!');
+    return false;
+  }
+  
+  return true;
 }
   }
 }
@@ -325,5 +404,55 @@ submitForm() {
   width: 80px;
   height: 120px;
   object-fit: contain;
+}
+
+.cover-upload-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.cover-preview-area {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 120px;
+  margin-bottom: 10px;
+  border: 1px dashed #dcdfe6;
+  border-radius: 4px;
+  background-color: #f5f7fa;
+}
+
+.cover-preview {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.empty-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #999;
+}
+
+.cover-input-area {
+  display: flex;
+  justify-content: space-between;
+}
+
+.cover-url-input {
+  flex: 1;
+  margin-right: 10px;
+}
+
+.upload-area {
+  display: flex;
+  align-items: center;
+}
+
+.filename-input {
+  width: 200px;
+  margin-right: 10px;
 }
 </style>

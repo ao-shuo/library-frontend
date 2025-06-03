@@ -5,7 +5,7 @@ import request from '@/utils/request'
 // 获取所有图书（用于"所有图书"页面）
 export function getAllBooks() {
   return request({
-    url: '/api/book/allbooks',
+    url: '/book/allbooks',
     method: 'get'
   })
 }
@@ -13,7 +13,7 @@ export function getAllBooks() {
 // 获取所有图书（支持分页和筛选）
 export function getAllBooksWithParams(params) {
   return request({
-    url: '/api/book/allbooks',
+    url: '/book/allbooks',
     method: 'get',
     params
   })
@@ -22,7 +22,7 @@ export function getAllBooksWithParams(params) {
 // 获取图书列表（用于分页、筛选等）
 export function getBookList(params) {
   return request({
-    url: '/api/book/list',
+    url: '/book/list',
     method: 'get',
     params
   })
@@ -31,7 +31,7 @@ export function getBookList(params) {
 // 获取推荐图书
 export function getRecommendedBooks() {
   return request({
-    url: '/api/book/recommended',
+    url: '/book/recommended',
     method: 'get'
   })
 }
@@ -39,7 +39,7 @@ export function getRecommendedBooks() {
 // 获取图书详情
 export function getBookDetail(id) {
   return request({
-    url: `/api/book/${id}`,
+    url: `/book/${id}`,
     method: 'get'
   })
 }
@@ -47,7 +47,7 @@ export function getBookDetail(id) {
 // 搜索图书
 export function searchBooks(keyword) {
   return request({
-    url: '/api/book/search',
+    url: '/book/search',
     method: 'get',
     params: { keyword }
   })
@@ -56,7 +56,7 @@ export function searchBooks(keyword) {
 // 添加图书
 export function addBook(data) {
   return request({
-    url: '/api/book',
+    url: '/book',
     method: 'post',
     headers: {
       'Content-Type': 'application/json'
@@ -68,7 +68,7 @@ export function addBook(data) {
 // 更新图书
 export function updateBook(id, data) {
   return request({
-    url: `/api/book/${id}`,
+    url: `/book/${id}`,
     method: 'put',
     data
   })
@@ -77,7 +77,7 @@ export function updateBook(id, data) {
 // 删除图书
 export function deleteBook(id) {
   return request({
-    url: `/api/book/${id}`,
+    url: `/book/${id}`,
     method: 'delete'
   })
 }
@@ -118,7 +118,7 @@ export async function handleAddBook(bookData) {
 export function someApiFunction(data) {
   try {
     return request({
-      url: '/api/book',
+      url: '/book',
       method: 'post',
       data
     });

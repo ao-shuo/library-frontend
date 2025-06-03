@@ -136,9 +136,9 @@ export default {
         this.$message.error(error.message || '搜索失败')
       }
     },
-    async handleBorrow(bookId) {
+    async handleBorrow(bookId) {  // 添加参数接收
       try {
-        await this.doBorrowBook(bookId)
+        await this.doBorrowBook(bookId)  // 使用传入的参数
         this.$message.success('借阅成功')
         // Refresh data after borrowing
         if (this.searchKey.trim()) {

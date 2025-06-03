@@ -4,16 +4,15 @@ import request from '@/utils/request'
 // 借书
 export function borrowBook(bookId) {
   return request({
-    url: '/api/borrow/book',
-    method: 'post',
-    data: { bookId }
+    url: `/borrow/book/${bookId}`, // 使用路径参数
+    method: 'post'
   })
 }
 
 // 还书
 export function returnBook(recordId) {
   return request({
-    url: `/api/borrow/return/${recordId}`,
+    url: `/borrow/return/${recordId}`,
     method: 'post'
   })
 }
@@ -21,7 +20,7 @@ export function returnBook(recordId) {
 // 获取当前用户的借阅记录
 export function getUserBorrowRecords() {
   return request({
-    url: '/api/borrow/user',
+    url: '/borrow/user',
     method: 'get'
   })
 }
@@ -29,7 +28,7 @@ export function getUserBorrowRecords() {
 // 获取所有借阅记录(管理员)
 export function getAllBorrowRecords() {
   return request({
-    url: '/api/borrow/all',
+    url: '/borrow/all',
     method: 'get'
   })
 }
@@ -37,7 +36,7 @@ export function getAllBorrowRecords() {
 // 获取逾期记录(管理员)
 export function getOverdueRecords() {
   return request({
-    url: '/api/borrow/overdue',
+    url: '/borrow/overdue',
     method: 'get'
   })
 }

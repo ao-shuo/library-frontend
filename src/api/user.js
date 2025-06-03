@@ -4,7 +4,7 @@ import request from '@/utils/request'
 // 用户登录
 export function login(data) {
   return request({
-    url: '/api/user/login',
+    url: '/user/login',
     method: 'post',
     data
   })
@@ -13,7 +13,7 @@ export function login(data) {
 // 用户注册
 export function register(data) {
   return request({
-    url: '/api/user/register',
+    url: '/user/register',
     method: 'post',
     data
   })
@@ -22,7 +22,7 @@ export function register(data) {
 // 获取用户信息
 export function getUserInfo() {
   return request({
-    url: '/api/user/info',
+    url: '/user/info',
     method: 'get'
   })
 }
@@ -30,7 +30,7 @@ export function getUserInfo() {
 // 用户登出
 export function logout() {
   return request({
-    url: '/api/user/logout',
+    url: '/user/logout',
     method: 'post'
   })
 }
@@ -38,7 +38,7 @@ export function logout() {
 // 获取所有用户
 export function getAllUsers() {
   return request({
-    url: '/api/user/all',
+    url: '/user/all',
     method: 'get'
   })
 }

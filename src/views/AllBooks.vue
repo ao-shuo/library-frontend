@@ -147,7 +147,7 @@
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="borrowDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="confirmBorrow">确认借阅</el-button>
+          <el-button type="primary" @click="confirmBorrow(currentBook.id)">确认借阅</el-button>
         </span>
       </template>
     </el-dialog>
@@ -188,7 +188,7 @@ export default {
     ...mapActions({
       fetchAllBooks: 'book/getAllBooks',
       fetchBookList: 'book/getBookList',
-      doBorrowBook: 'borrow/borrowBook'
+      doBorrowBook: 'book/borrowBook'  // 修改为 book 模块的 borrowBook
     }),
     
     // 使用映射的方法
@@ -323,7 +323,7 @@ export default {
     },
     
     // 确认借阅
-    async confirmBorrow() {
+    async confirmBorrow(bookId) {
       try {
         if (!this.currentBook || !this.currentBook.id) {
           this.$message.error('无效的图书信息');
@@ -331,7 +331,7 @@ export default {
         }
         
         // 使用映射后的方法名
-        await this.doBorrowBook(this.currentBook.id);
+        await this.doBorrowBook(bookId);
         this.$message.success(`成功借阅《${this.currentBook.title}》`);
         this.borrowDialogVisible = false;
         
