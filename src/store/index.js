@@ -3,7 +3,7 @@ import { createStore } from 'vuex'
 import user from './modules/user'
 import book from './modules/book'
 import borrow from './modules/borrow'
-import dashboard from './modules/dashboard'
+import dashboard from './modules/dashboard' // 添加 dashboard 模块
 
 export default createStore({
   state: {
@@ -32,5 +32,5 @@ export default createStore({
       commit('SET_ERROR', '')
     }
   },
-  modules: { user, book, borrow, dashboard }
+  modules: { user, book, borrow, dashboard } // 添加 dashboard 模块
 })

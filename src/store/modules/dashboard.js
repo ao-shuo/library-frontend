@@ -1,36 +1,64 @@
-// src/store/modules/dashboard.js
 import { getDashboardStats } from '@/api/dashboard'
+import { getTopBorrowedBooks, getBorrowingTrends } from '@/api/recommendation'
 
 const state = {
-  stats: {}
+  stats: null,
+  topBooks: [],
+  borrowTrends: []
 }
 
 const mutations = {
   SET_STATS(state, stats) {
     state.stats = stats
+  },
+  SET_TOP_BOOKS(state, books) {
+    state.topBooks = books
+  },
+  SET_BORROW_TRENDS(state, trends) {
+    state.borrowTrends = trends
   }
 }
 
 const actions = {
+  // 获取仪表盘统计数据
   async getStats({ commit }) {
     try {
-      const response = await getDashboardStats();
-      console.log('Dashboard API response:', response);
-      
-      // 检查响应结构
-      if (!response) {
-        console.error('Dashboard API returned empty response');
-        return {};
+      const response = await getDashboardStats()
+      if (response) {
+        const data = response.data || response
+        commit('SET_STATS', data)
+        return data
       }
-      
-      // 统一返回格式
-      let statsData = response.data || response;
-      
-      commit('SET_STATS', statsData);
-      return statsData;
+      return null
     } catch (error) {
-      console.error('获取仪表盘统计数据失败:', error);
-      return {};  // 返回空对象而不是undefined
+      console.error('获取仪表盘数据失败:', error)
+      return null
+    }
+  },
+  
+  // 获取热门借阅图书
+  async getTopBooks({ commit }, limit = 10) {
+    try {
+      const response = await getTopBorrowedBooks(limit)
+      const books = response.data || response
+      commit('SET_TOP_BOOKS', books)
+      return books
+    } catch (error) {
+      console.error('获取热门图书失败:', error)
+      return []
+    }
+  },
+  
+  // 获取借阅趋势
+  async getBorrowTrend({ commit }, { days = 30 } = {}) {
+    try {
+      const response = await getBorrowingTrends(days)
+      const trends = response.data || response
+      commit('SET_BORROW_TRENDS', trends)
+      return trends
+    } catch (error) {
+      console.error('获取借阅趋势失败:', error)
+      return []
     }
   }
 }

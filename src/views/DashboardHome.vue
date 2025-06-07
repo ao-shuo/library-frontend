@@ -177,19 +177,9 @@
                   <template #header>
                     <div class="card-header">
                       <span>近期借阅趋势</span>
-                      <el-radio-group v-model="timeRange" size="small">
-                        <el-radio-button label="week">周</el-radio-button>
-                        <el-radio-button label="month">月</el-radio-button>
-                        <el-radio-button label="year">年</el-radio-button>
-                      </el-radio-group>
                     </div>
                   </template>
-                  <div class="borrow-trend-chart" style="height: 350px;">
-                    <div class="chart-placeholder">
-                      <i class="el-icon-data-line"></i>
-                      <p>借阅趋势图表</p>
-                    </div>
-                  </div>
+                  <BorrowingTrends />
                 </el-card>
               </el-col>
               
@@ -236,6 +226,7 @@ import {
   LegendComponent
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+import BorrowingTrends from '@/components/BorrowingTrends.vue';
 
 // 注册必要的ECharts组件
 echarts.use([
@@ -248,6 +239,9 @@ echarts.use([
 
 export default {
   name: 'DashboardHomePage',
+  components: {
+    BorrowingTrends
+  },
   data() {
     return {
       defaultAvatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png',

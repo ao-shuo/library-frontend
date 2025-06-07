@@ -4,7 +4,7 @@ import request from '@/utils/request'
 // 借书
 export function borrowBook(bookId) {
   return request({
-    url: `/borrow/book/${bookId}`, // 使用路径参数
+    url: `/borrow/book/${bookId}`,
     method: 'post'
   })
 }
