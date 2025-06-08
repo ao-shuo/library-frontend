@@ -1,4 +1,5 @@
-import { getUserBorrowRecords, getAllBorrowRecords, returnBook } from '@/api/borrow'
+/* eslint-disable */
+import { getUserBorrowRecords, getAllBorrowRecords, returnBook, getOverdueBooks } from '@/api/borrow'
 
 const state = {
   currentBorrowings: [],
@@ -37,6 +38,15 @@ const actions = {
   },
   async returnBook(_, recordId) {
     return await returnBook(recordId)
+  },
+  async getOverdueBooks({ commit }) {
+    try {
+      const response = await getOverdueBooks();
+      return response;
+    } catch (error) {
+      console.error('获取逾期图书失败:', error);
+      throw error;
+    }
   }
 }
 

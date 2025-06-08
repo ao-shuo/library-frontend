@@ -3,7 +3,8 @@ import { setToken, getToken, removeToken, setUserInfo, getUserInfo as getStoredU
 
 const state = {
   token: getToken(),  // 使用 auth.js 中的方法获取 token
-  userInfo: getStoredUserInfo() // 初始化时从 localStorage 获取用户信息
+  userInfo: getStoredUserInfo(), // 初始化时从 localStorage 获取用户信息
+  hasOverdueBooks: false, // 新增状态，表示用户是否有逾期书籍
 }
 
 const mutations = {
@@ -24,6 +25,9 @@ const mutations = {
     removeToken()
     removeUserInfo()
     localStorage.removeItem('userRole')
+  },
+  SET_OVERDUE_STATUS(state, status) {
+    state.hasOverdueBooks = status
   }
 }
 
@@ -95,9 +99,16 @@ const actions = {
   }
 }
 
+// 确保getters中包含此状态
+const getters = {
+  // 现有getters...
+  hasOverdueBooks: state => state.hasOverdueBooks
+};
+
 export default {
   namespaced: true,
   state,
   mutations,
-  actions
+  actions,
+  getters
 }

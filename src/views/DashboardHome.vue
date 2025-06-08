@@ -213,6 +213,51 @@
         </el-main>
       </el-container>
     </el-container>
+    
+    <!-- 添加逾期图书提醒弹窗 -->
+    <el-dialog
+      v-model="overdueDialogVisible"
+      title="逾期图书提醒"
+      width="500px"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+      :show-close="false"
+    >
+      <div class="overdue-dialog-content">
+        <el-alert
+          type="warning"
+          :closable="false"
+          show-icon
+        >
+          <template #title>
+            您有<span class="overdue-count">{{ overdueBooks.length }}</span>本图书已逾期，请尽快归还！
+          </template>
+          <template #default>
+            逾期未还图书将影响您的借阅权限。
+          </template>
+        </el-alert>
+        
+        <el-table :data="overdueBooks" style="width: 100%; margin-top: 15px;">
+          <el-table-column prop="title" label="书名" min-width="120"></el-table-column>
+          <el-table-column prop="expectedReturnDate" label="应还日期" width="100">
+            <template #default="scope">
+              {{ formatDate(scope.row.expectedReturnDate) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="overdueDays" label="逾期天数" width="90">
+            <template #default="scope">
+              <span class="overdue-days">{{ calculateOverdueDays(scope.row.expectedReturnDate) }}天</span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button type="primary" @click="goToCurrentBorrows">前往还书</el-button>
+          <el-button @click="closeOverdueDialog">稍后处理</el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -258,7 +303,13 @@ export default {
       categoryColors: [    // 分类图表颜色
         '#1890ff', '#13c2c2', '#52c41a', '#faad14', '#f5222d',
         '#722ed1', '#eb2f96', '#fa8c16', '#a0d911', '#fadb14'
-      ]
+      ],
+      
+      // 添加逾期图书相关属性
+      overdueDialogVisible: false,
+      overdueBooks: [],
+      hasOverdueBooks: false,
+      overdueReminderDismissed: false
     }
   },
   computed: {
@@ -287,9 +338,20 @@ export default {
       return pathMap[this.$route.path] || '页面不存在'
     }
   },
+  watch: {
+    // 监听路由变化，在路由变化时也检查逾期状态
+    '$route'() {
+      if (!this.overdueReminderDismissed) {
+        this.checkOverdueBooks();
+      }
+    }
+  },
   mounted() {
     // 添加窗口大小变化监听
     window.addEventListener('resize', this.resizeChart);
+    
+    // 检查逾期图书
+    this.checkOverdueBooks();
   },
   beforeUnmount() {
     // 组件销毁前移除监听并销毁图表
@@ -304,7 +366,7 @@ export default {
   },
   methods: {
     ...mapActions('book', ['getAllBooks', 'getRecommendedBooks', 'getAllBooksData']),
-    ...mapActions('borrow', ['getCurrentBorrowings']),
+    ...mapActions('borrow', ['getCurrentBorrowings', 'getOverdueBooks']),
     
     /**
      * 处理下拉菜单命令
@@ -545,21 +607,137 @@ async fetchDashboardData() {
         localStorage.clear();
         window.location.href = '/login';
       }
+    },
+    
+    /**
+     * 检查用户是否有逾期图书
+     */
+    async checkOverdueBooks() {
+      // 确保用户已登录
+      if (!this.userInfo || !this.userInfo.id) {
+        return;
+      }
+      
+      try {
+        // 获取用户的逾期图书
+        const response = await this.getOverdueBooks();
+        
+        // 处理响应数据
+        let overdueData = [];
+        if (response && response.data) {
+          overdueData = response.data;
+        } else if (Array.isArray(response)) {
+          overdueData = response;
+        }
+        
+        // 更新状态
+        this.overdueBooks = overdueData;
+        this.hasOverdueBooks = overdueData.length > 0;
+        
+        // 如果有逾期图书且未关闭过提醒，则显示弹窗
+        if (this.hasOverdueBooks && !this.overdueReminderDismissed) {
+          this.showOverdueDialog();
+          
+          // 将逾期状态存储到Vuex和localStorage
+          this.$store.commit('user/SET_OVERDUE_STATUS', true);
+        } else {
+          // 无逾期图书，重置状态
+          this.$store.commit('user/SET_OVERDUE_STATUS', false);
+        }
+        
+        console.log('逾期图书检查完成:', this.overdueBooks);
+      } catch (error) {
+        console.error('检查逾期图书失败:', error);
+      }
+    },
+    
+    /**
+     * 显示逾期图书提醒弹窗
+     */
+    showOverdueDialog() {
+      this.overdueDialogVisible = true;
+    },
+    
+    /**
+     * 关闭逾期图书提醒弹窗
+     */
+    closeOverdueDialog() {
+      this.overdueDialogVisible = false;
+      this.overdueReminderDismissed = true;
+    },
+    
+    /**
+     * 跳转到当前借阅页面
+     */
+    goToCurrentBorrows() {
+      this.overdueDialogVisible = false;
+      this.overdueReminderDismissed = true;
+      this.$router.push('/current-borrow');
+    },
+    
+    /**
+     * 格式化日期显示
+     */
+    formatDate(dateString) {
+      if (!dateString) return '-';
+      const date = new Date(dateString);
+      return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
+    },
+    
+    /**
+     * 计算逾期天数
+     */
+    calculateOverdueDays(expectedReturnDate) {
+      if (!expectedReturnDate) return 0;
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const returnDate = new Date(expectedReturnDate);
+      returnDate.setHours(0, 0, 0, 0);
+      
+      const diffTime = today - returnDate;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      
+      return diffDays > 0 ? diffDays : 0;
     }
   }
 }
 </script>
 
 <style scoped>
-/* 主容器样式 */
+/* 主容器样式 - 添加背景图片 */
 .home-container {
   height: 100vh;
   overflow: hidden;
+  background-image: url('https://img.freepik.com/free-photo/blurred-abstract-background-interior-view-looking-out-toward-empty-office-lobby-entrance-doors-glass-curtain-wall-with-frame_1339-6363.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  position: relative;
+}
+
+/* 添加覆盖层使背景变暗，确保前景内容可读 */
+.home-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(255, 255, 255, 0.85); /* 白色半透明覆盖层 */
+  z-index: 0;
+}
+
+/* 确保内容在覆盖层之上 */
+.el-container {
+  position: relative;
+  z-index: 1;
 }
 
 /* 侧边栏样式 */
 .sidebar {
-  background-color: #304156;
+  background-color: rgba(48, 65, 86, 0.95); /* 稍微透明的侧边栏 */
   transition: width 0.3s;
   box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
   z-index: 10;
@@ -587,7 +765,7 @@ async fetchDashboardData() {
 
 /* 顶部导航栏样式 */
 .main-header {
-  background-color: #fff;
+  background-color: rgba(255, 255, 255, 0.9); /* 稍微透明的顶栏 */
   box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
   position: relative;
   padding: 0;
@@ -643,7 +821,7 @@ async fetchDashboardData() {
 
 /* 主内容区域样式 */
 .el-main {
-  background-color: #f0f2f5;
+  background-color: rgba(240, 242, 245, 0.7); /* 半透明的主内容区 */
   padding: 20px;
   overflow-y: auto;
 }
@@ -744,6 +922,24 @@ async fetchDashboardData() {
 .chart-container {
   width: 100%;
   height: 100%;
+}
+
+/* 逾期提醒弹窗样式 */
+.overdue-dialog-content {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.overdue-count {
+  font-weight: bold;
+  color: #f56c6c;
+  font-size: 16px;
+  margin: 0 3px;
+}
+
+.overdue-days {
+  color: #f56c6c;
+  font-weight: bold;
 }
 
 /* 响应式调整 */

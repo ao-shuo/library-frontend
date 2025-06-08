@@ -221,26 +221,68 @@ export default {
   justify-content: center;
   align-items: center;
   height: 100vh;
-  background-color: #f5f7fa;
+  background-image: url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?ixlib=rb-1.2.1&auto=format&fit=crop&w=1920&q=80');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 修改渐变覆盖层，使用更柔和的颜色 */
+.login-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(246, 246, 246, 0.8) 100%);
+  z-index: 1;
 }
 
 .login-card {
   width: 400px;
   padding: 40px;
   border-radius: 10px;
-  box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  background-color: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(5px);
+  position: relative;
+  z-index: 10;
+  transition: all 0.3s ease;
+  animation: cardFadeIn 0.8s ease-out;
+}
+
+.login-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
 }
 
 .title {
   text-align: center;
-  margin-bottom: 20px;
-  color: #303133;
+  margin-bottom: 30px;
+  color: #2c3e50;
+  font-size: 28px;
+  font-weight: 600;
+  position: relative;
+}
+
+.title::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  width: 50px;
+  height: 3px;
+  background-color: #409EFF;
+  transform: translateX(-50%);
 }
 
 .toggle-container {
   display: flex;
   justify-content: center;
-  margin-bottom: 20px;
+  margin-bottom: 30px;
 }
 
 .toggle-container span {
@@ -248,10 +290,73 @@ export default {
   margin: 0 10px;
   cursor: pointer;
   border-bottom: 2px solid transparent;
+  font-weight: 500;
+  transition: all 0.3s ease;
 }
 
 .toggle-container span.active {
   color: #409EFF;
   border-bottom: 2px solid #409EFF;
+}
+
+.toggle-container span:hover:not(.active) {
+  color: #66b1ff;
+}
+
+/* 表单项样式美化 */
+.el-form-item {
+  margin-bottom: 25px;
+}
+
+.el-input :deep(.el-input__inner) {
+  height: 45px;
+  border-radius: 8px;
+  padding-left: 15px;
+  transition: all 0.3s;
+  background-color: #f5f7fa;
+  border: 1px solid #e0e0e0;
+}
+
+.el-input :deep(.el-input__inner:focus) {
+  background-color: #fff;
+  border-color: #409EFF;
+  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+}
+
+.el-button {
+  height: 45px;
+  border-radius: 8px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  transition: all 0.3s;
+}
+
+.el-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* 添加卡片入场动画 */
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 响应式调整 */
+@media (max-width: 480px) {
+  .login-card {
+    width: 90%;
+    padding: 30px 20px;
+  }
+  
+  .title {
+    font-size: 24px;
+  }
 }
 </style>

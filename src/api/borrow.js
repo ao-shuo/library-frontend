@@ -40,3 +40,11 @@ export function getOverdueRecords() {
     method: 'get'
   })
 }
+
+// 获取用户逾期图书
+export function getOverdueBooks() {
+  return request({
+    url: '/borrow/overdue',
+    method: 'get'
+  })
+}

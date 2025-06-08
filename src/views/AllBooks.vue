@@ -140,7 +140,7 @@
 </template>
 
 <script>
-import { mapActions } from 'vuex';
+import { mapActions, mapState } from 'vuex';
 import { Search, Loading } from '@element-plus/icons-vue';
 
 export default {
@@ -157,15 +157,16 @@ export default {
       pageSize: 12,
       total: 0,
       searchQuery: '',
-      // 移除了 categoryFilter 和 statusFilter
       detailDialogVisible: false,
       borrowDialogVisible: false,
       currentBook: null
     };
   },
+  computed: {
+    ...mapState('user', ['userInfo', 'hasOverdueBooks']),
+  },
   created() {
     this.fetchBooks();
-    // 移除了 fetchCategories 调用
   },
   methods: {
     ...mapActions({
@@ -174,6 +175,18 @@ export default {
       doBorrowBook: 'book/borrowBook'
     }),
     
+    // 更新图书状态 - 新增方法
+    updateBookStatus(book) {
+      // 检查库存，如果有库存，则设置为可借阅状态
+      if (book.stock && book.stock > 0) {
+        book.status = 'available';
+      } else {
+        // 如果无库存，确保状态为已借出
+        book.status = 'borrowed';
+      }
+      return book;
+    },
+    
     async fetchBooks() {
       this.loading = true;
       try {
@@ -181,16 +194,16 @@ export default {
           page: this.currentPage,
           pageSize: this.pageSize,
           keyword: this.searchQuery
-          // 移除了 category 和 status 参数
         };
         
         const response = await this.fetchAllBooks(params);
         
         if (response && response.list) {
-          this.books = response.list;
+          // 更新每本书的状态
+          this.books = response.list.map(book => this.updateBookStatus(book));
           this.total = response.total;
         } else if (Array.isArray(response)) {
-          // 如果返回的是数组，只进行关键词搜索筛选
+          // 如果返回的是数组，先筛选再更新状态
           let filteredBooks = response;
           
           // 关键词搜索
@@ -203,7 +216,8 @@ export default {
             );
           }
           
-          // 移除了分类和状态筛选
+          // 更新每本书的状态
+          filteredBooks = filteredBooks.map(book => this.updateBookStatus(book));
           
           this.total = filteredBooks.length;
           const start = (this.currentPage - 1) * this.pageSize;
@@ -218,7 +232,63 @@ export default {
       }
     },
     
-    // 移除了 fetchCategories 方法
+    // 处理借阅
+    handleBorrow(book) {
+      // 检查用户是否有逾期图书
+      if (this.hasOverdueBooks) {
+        this.$message({
+          type: 'warning',
+          message: '您有逾期未还的图书，请先归还后再借阅新书',
+          duration: 5000,
+          showClose: true
+        });
+        return;
+      }
+      
+      // 检查书籍状态
+      book = this.updateBookStatus(book);
+      
+      if (book.status !== 'available') {
+        this.$message.warning('该图书已被借出或无库存，无法借阅');
+        return;
+      }
+      
+      this.currentBook = book;
+      this.borrowDialogVisible = true;
+    },
+    
+    // 查看详情
+    viewDetails(book) {
+      // 更新当前书籍状态以确保最新
+      this.currentBook = this.updateBookStatus(book);
+      this.detailDialogVisible = true;
+    },
+    
+    // 确认借阅
+    async confirmBorrow(bookId) {
+      try {
+        if (!this.currentBook || !this.currentBook.id) {
+          this.$message.error('无效的图书信息');
+          return;
+        }
+        
+        await this.doBorrowBook(bookId);
+        this.$message.success(`成功借阅《${this.currentBook.title}》`);
+        this.borrowDialogVisible = false;
+        
+        // 更新当前书籍的库存和状态
+        if (this.currentBook) {
+          this.currentBook.stock -= 1;
+          this.currentBook = this.updateBookStatus(this.currentBook);
+        }
+        
+        // 刷新图书列表
+        this.fetchBooks();
+      } catch (error) {
+        console.error('图书借阅失败:', error);
+        this.$message.error('图书借阅失败，请稍后重试');
+      }
+    },
     
     // 处理搜索
     handleSearch() {
@@ -238,48 +308,12 @@ export default {
       this.fetchBooks();
     },
     
-    // 查看详情
-    viewDetails(book) {
-      this.currentBook = book;
-      this.detailDialogVisible = true;
-    },
-    
-    // 处理借阅
-    handleBorrow(book) {
-      if (book.status !== 'available') {
-        this.$message.warning('该图书已被借出，无法借阅');
-        return;
-      }
-      this.currentBook = book;
-      this.borrowDialogVisible = true;
-    },
-    
     // 获取预计归还日期
     getBorrowReturnDate() {
       const today = new Date();
       const returnDate = new Date(today);
       returnDate.setDate(today.getDate() + 30);
       return returnDate.toLocaleDateString();
-    },
-    
-    // 确认借阅
-    async confirmBorrow(bookId) {
-      try {
-        if (!this.currentBook || !this.currentBook.id) {
-          this.$message.error('无效的图书信息');
-          return;
-        }
-        
-        await this.doBorrowBook(bookId);
-        this.$message.success(`成功借阅《${this.currentBook.title}》`);
-        this.borrowDialogVisible = false;
-        
-        // 刷新图书列表
-        this.fetchBooks();
-      } catch (error) {
-        console.error('图书借阅失败:', error);
-        this.$message.error('图书借阅失败，请稍后重试');
-      }
     }
   }
 };
