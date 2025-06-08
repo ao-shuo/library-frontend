@@ -3,25 +3,25 @@
   <div class="borrowing-trends">
     <div class="chart-header">
       <h3>借阅趋势</h3>
-      <el-radio-group v-model="timeRange" size="small" @change="handleTimeRangeChange">
-        <el-radio-button :value="7">近一周</el-radio-button>
-        <el-radio-button :value="30">近一月</el-radio-button>
-        <el-radio-button :value="90">近三月</el-radio-button>
+      <el-radio-group v-model="viewMode" size="small" @change="handleViewModeChange">
+        <el-radio-button :value="'day'">按天</el-radio-button>
+        <el-radio-button :value="'week'">按周</el-radio-button>
+        <el-radio-button :value="'month'">按月</el-radio-button>
       </el-radio-group>
     </div>
     
     <div class="chart-container" style="height: 350px; width: 100%;">
-      <div v-if="loading" class="loading-container">
+      <div v-show="loading" class="loading-container">
         <el-empty description="数据加载中...">
           <template #image>
             <i class="el-icon-loading" style="font-size: 30px;"></i>
           </template>
         </el-empty>
       </div>
-      <div v-else-if="!chartData.length" class="empty-container">
+      <div v-show="!loading && !processedData.length" class="empty-container">
         <el-empty description="暂无借阅数据"></el-empty>
       </div>
-      <div v-else ref="trendChart" style="height: 100%; width: 100%;"></div>
+      <div id="trendChart" ref="trendChart" style="height: 100%; width: 100%;"></div>
     </div>
   </div>
 </template>
@@ -34,19 +34,17 @@ import {
   TitleComponent,
   TooltipComponent,
   LegendComponent,
-  GridComponent,
-  DataZoomComponent
+  GridComponent
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { getBorrowingTrends } from '@/api/recommendation';
 
-// 注册必要的组件
+// 注册必要的组件 - 移除不需要的组件
 echarts.use([
   TitleComponent,
   TooltipComponent,
   LegendComponent,
   GridComponent,
-  DataZoomComponent,
   LineChart,
   CanvasRenderer
 ]);
@@ -55,11 +53,12 @@ export default {
   name: 'BorrowingTrends',
   data() {
     return {
-      timeRange: 30, // 默认显示一个月的数据
+      viewMode: 'day', // 默认按天显示
       chartInstance: null,
       loading: false,
-      chartData: [], // 存储图表数据
-      chartInitialized: false
+      rawData: [], // 原始数据
+      processedData: [], // 处理后的数据
+      days: 90 // 获取90天的数据，以支持按月展示
     };
   },
   mounted() {
@@ -73,17 +72,26 @@ export default {
   methods: {
     // 初始化图表
     initChart() {
+      console.log('尝试初始化图表');
       this.$nextTick(() => {
-        // 确保有数据并且DOM已经渲染
-        if (this.chartData.length && this.$refs.trendChart && !this.chartInitialized) {
-          try {
-            this.disposeChart(); // 先销毁之前的实例
-            this.chartInstance = echarts.init(this.$refs.trendChart);
-            this.renderChart();
-            this.chartInitialized = true;
-          } catch (error) {
-            console.error('初始化图表失败:', error);
+        try {
+          this.disposeChart();
+          
+          // 确保容器可见
+          if (this.$refs.trendChart) {
+            this.$refs.trendChart.style.display = 'block';
+            
+            // 延迟初始化以确保DOM完全渲染
+            setTimeout(() => {
+              this.chartInstance = echarts.init(this.$refs.trendChart);
+              this.renderChart();
+              console.log('图表初始化完成');
+            }, 100);
+          } else {
+            console.error('找不到图表容器DOM');
           }
+        } catch (error) {
+          console.error('初始化图表失败:', error);
         }
       });
     },
@@ -99,47 +107,149 @@ export default {
     // 从API获取趋势数据
     async fetchTrendData() {
       this.loading = true;
-      this.chartData = [];
-      this.chartInitialized = false;
+      this.rawData = [];
+      this.processedData = [];
       
       try {
-        // 使用 API 获取后端数据
-        const response = await getBorrowingTrends(this.timeRange);
+        console.log('开始获取借阅趋势数据，天数:', this.days);
+        const response = await getBorrowingTrends(this.days);
+        console.log('API响应:', response);
         
+        // 直接检查响应格式
         if (response && response.data) {
-          // 处理后端返回的数据
-          const data = response.data;
-          
-          if (Array.isArray(data)) {
-            this.chartData = data.map(item => ({
-              date: item.date,
-              count: item.count
-            }));
-            
-            // 初始化图表
-            this.initChart();
-          } else {
-            console.warn('后端返回的数据格式不是数组');
-          }
+          this.rawData = response.data;
+        } else if (response && Array.isArray(response)) {
+          // 有些API可能直接返回数组
+          this.rawData = response;
+        } else if (response && response.code === 200 && response.data) {
+          // 标准REST响应格式
+          this.rawData = response.data;
         } else {
-          // 如果API暂未实现，使用模拟数据
-          this.chartData = this.getMockData();
-          this.initChart();
+          console.warn('API响应中没有有效数据，使用模拟数据');
+          this.rawData = this.getMockData();
         }
+        
+        // 根据当前视图模式处理数据
+        this.processData();
+        
       } catch (error) {
         console.error('获取借阅趋势数据失败:', error);
-        // 出错时使用模拟数据
-        this.chartData = this.getMockData();
-        this.initChart();
+        this.rawData = this.getMockData();
+        this.processData();
       } finally {
         this.loading = false;
+        this.initChart();
       }
     },
     
-    // 生成模拟数据（临时使用）
+    // 根据视图模式处理数据
+    processData() {
+      if (!this.rawData || !this.rawData.length) {
+        this.processedData = [];
+        return;
+      }
+      
+      // 确保数据按日期排序
+      const sortedData = [...this.rawData].map(item => ({
+        date: item.date,
+        count: Number(item.count) // 确保 count 是数字类型
+      })).sort((a, b) => new Date(a.date) - new Date(b.date));
+      
+      switch (this.viewMode) {
+        case 'day':
+          // 按天显示，直接使用原始数据
+          this.processedData = sortedData;
+          break;
+          
+        case 'week':
+          // 按周聚合
+          this.processedData = this.aggregateByWeek(sortedData);
+          break;
+          
+        case 'month':
+          // 按月聚合
+          this.processedData = this.aggregateByMonth(sortedData);
+          break;
+      }
+      
+      console.log(`处理后的${this.viewMode}数据:`, this.processedData);
+    },
+    
+    // 按周聚合数据
+    aggregateByWeek(data) {
+      const weeklyData = {};
+      
+      data.forEach(item => {
+        const date = new Date(item.date);
+        // 获取该日期所在的周（使用年份和周数作为键）
+        const year = date.getFullYear();
+        const weekNumber = this.getWeekNumber(date);
+        const weekKey = `${year}-W${weekNumber}`;
+        
+        if (!weeklyData[weekKey]) {
+          weeklyData[weekKey] = {
+            date: weekKey,
+            count: 0,
+            startDate: this.getFirstDayOfWeek(date)
+          };
+        }
+        
+        weeklyData[weekKey].count += parseInt(item.count);
+      });
+      
+      // 转换为数组并按日期排序
+      return Object.values(weeklyData).sort((a, b) => 
+        new Date(a.startDate) - new Date(b.startDate)
+      );
+    },
+    
+    // 按月聚合数据
+    aggregateByMonth(data) {
+      const monthlyData = {};
+      
+      data.forEach(item => {
+        // 提取年月作为键
+        const monthKey = item.date.substring(0, 7); // YYYY-MM
+        
+        if (!monthlyData[monthKey]) {
+          monthlyData[monthKey] = {
+            date: monthKey,
+            count: 0
+          };
+        }
+        
+        monthlyData[monthKey].count += parseInt(item.count);
+      });
+      
+      // 转换为数组并按日期排序
+      return Object.values(monthlyData).sort((a, b) => 
+        a.date.localeCompare(b.date)
+      );
+    },
+    
+    // 获取日期所在的周数
+    getWeekNumber(date) {
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + 4 - (d.getDay() || 7));
+      const yearStart = new Date(d.getFullYear(), 0, 1);
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    },
+    
+    // 获取周的第一天
+    getFirstDayOfWeek(date) {
+      const d = new Date(date);
+      const day = d.getDay() || 7; // 获取星期几，星期日为0转为7
+      if (day !== 1) { // 如果不是星期一
+        d.setDate(d.getDate() - (day - 1)); // 设置为本周一
+      }
+      return this.formatDate(d, 'YYYY-MM-DD');
+    },
+    
+    // 生成模拟数据
     getMockData() {
       const result = [];
-      const days = this.timeRange;
+      const days = this.days;
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - days + 1);
       
@@ -167,21 +277,53 @@ export default {
       return `${year}-${month}-${day}`;
     },
     
-    // 渲染图表
+    // 渲染图表 - 简化版，移除多余功能
     renderChart() {
-      if (!this.chartInstance || !this.chartData.length) return;
+      if (!this.chartInstance || !this.processedData.length) {
+        console.warn('无法渲染图表: 实例不存在或数据为空');
+        return;
+      }
       
-      const dates = this.chartData.map(item => item.date);
-      const counts = this.chartData.map(item => item.count);
+      // 确保数据格式一致
+      const dates = this.processedData.map(item => item.date);
+      const counts = this.processedData.map(item => Number(item.count));
       
+      // 根据视图模式调整标题
+      let title = '图书借阅趋势';
+      switch (this.viewMode) {
+        case 'day':
+          title = '每日借阅趋势';
+          break;
+        case 'week':
+          title = '每周借阅趋势';
+          break;
+        case 'month':
+          title = '每月借阅趋势';
+          break;
+      }
+      
+      // 简化的图表配置 - 移除了工具箱和数据缩放功能
       const option = {
         title: {
-          text: '图书借阅趋势',
+          text: title,
           left: 'center'
         },
         tooltip: {
           trigger: 'axis',
-          formatter: '{b}: {c} 次借阅'
+          formatter: (params) => {
+            const param = params[0];
+            const value = param.value;
+            let dateLabel = param.name;
+            
+            if (this.viewMode === 'week') {
+              dateLabel = `第${param.name.split('W')[1]}周`;
+            } else if (this.viewMode === 'month') {
+              const [year, month] = param.name.split('-');
+              dateLabel = `${year}年${month}月`;
+            }
+            
+            return `${dateLabel}: ${value} 次借阅`;
+          }
         },
         grid: {
           left: '3%',
@@ -193,12 +335,21 @@ export default {
           type: 'category',
           data: dates,
           axisLabel: {
-            rotate: this.timeRange > 30 ? 45 : 0
+            rotate: this.viewMode === 'day' ? 45 : 0,
+            formatter: (value) => {
+              if (this.viewMode === 'week') {
+                return `W${value.split('W')[1]}`;
+              } else if (this.viewMode === 'month') {
+                return value.split('-')[1] + '月';
+              }
+              return value;
+            }
           }
         },
         yAxis: {
           type: 'value',
-          name: '借阅次数'
+          name: '借阅次数',
+          minInterval: 1 // 确保Y轴显示整数
         },
         series: [
           {
@@ -224,12 +375,19 @@ export default {
         ]
       };
       
-      this.chartInstance.setOption(option);
+      try {
+        this.chartInstance.setOption(option, true); // 使用 true 完全重置选项
+        console.log('图表渲染完成');
+      } catch (error) {
+        console.error('图表渲染失败:', error);
+      }
     },
     
-    // 处理时间范围变化
-    handleTimeRangeChange() {
-      this.fetchTrendData();
+    // 处理视图模式变化
+    handleViewModeChange() {
+      console.log('视图模式变更为:', this.viewMode);
+      this.processData();
+      this.initChart();
     },
     
     // 响应窗口大小变化
@@ -264,5 +422,10 @@ export default {
   align-items: center;
   height: 100%;
   width: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-color: rgba(255, 255, 255, 0.8);
+  z-index: 1;
 }
 </style>

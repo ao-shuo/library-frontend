@@ -1,8 +1,8 @@
 <template>
   <div class="all-books-container">
-    <!-- 搜索和筛选区域 -->
+    <!-- 搜索区域 - 移除了分类和状态过滤 -->
     <el-card class="filter-container">
-      <div class="filter-item">
+      <div class="search-box">
         <el-input
           v-model="searchQuery"
           placeholder="搜索书名/作者/ISBN"
@@ -16,21 +16,6 @@
             </el-button>
           </template>
         </el-input>
-      </div>
-      
-      <div class="filter-item">
-        <el-select v-model="categoryFilter" placeholder="图书分类" @change="handleSearch">
-          <el-option label="全部" value="" />
-          <el-option v-for="category in categories" :key="category" :label="category" :value="category" />
-        </el-select>
-      </div>
-      
-      <div class="filter-item">
-        <el-select v-model="statusFilter" placeholder="图书状态" @change="handleSearch">
-          <el-option label="全部" value="" />
-          <el-option label="可借阅" value="available" />
-          <el-option label="已借出" value="borrowed" />
-        </el-select>
       </div>
     </el-card>
 
@@ -172,9 +157,7 @@ export default {
       pageSize: 12,
       total: 0,
       searchQuery: '',
-      categoryFilter: '',
-      statusFilter: '',
-      categories: [],
+      // 移除了 categoryFilter 和 statusFilter
       detailDialogVisible: false,
       borrowDialogVisible: false,
       currentBook: null
@@ -182,36 +165,32 @@ export default {
   },
   created() {
     this.fetchBooks();
-    this.fetchCategories();
+    // 移除了 fetchCategories 调用
   },
   methods: {
     ...mapActions({
       fetchAllBooks: 'book/getAllBooks',
       fetchBookList: 'book/getBookList',
-      doBorrowBook: 'book/borrowBook'  // 修改为 book 模块的 borrowBook
+      doBorrowBook: 'book/borrowBook'
     }),
     
-    // 使用映射的方法
     async fetchBooks() {
       this.loading = true;
       try {
         const params = {
           page: this.currentPage,
           pageSize: this.pageSize,
-          keyword: this.searchQuery,
-          category: this.categoryFilter,
-          status: this.statusFilter
+          keyword: this.searchQuery
+          // 移除了 category 和 status 参数
         };
         
-        // 改用 this.fetchAllBooks 或 this.fetchBookList
         const response = await this.fetchAllBooks(params);
-        // const response = await this.fetchBookList(params);
         
         if (response && response.list) {
           this.books = response.list;
           this.total = response.total;
         } else if (Array.isArray(response)) {
-          // 如果返回的是数组，进行本地筛选和分页
+          // 如果返回的是数组，只进行关键词搜索筛选
           let filteredBooks = response;
           
           // 关键词搜索
@@ -224,19 +203,7 @@ export default {
             );
           }
           
-          // 分类筛选
-          if (this.categoryFilter) {
-            filteredBooks = filteredBooks.filter(book => 
-              book.category === this.categoryFilter
-            );
-          }
-          
-          // 状态筛选
-          if (this.statusFilter) {
-            filteredBooks = filteredBooks.filter(book => 
-              book.status === this.statusFilter
-            );
-          }
+          // 移除了分类和状态筛选
           
           this.total = filteredBooks.length;
           const start = (this.currentPage - 1) * this.pageSize;
@@ -251,34 +218,7 @@ export default {
       }
     },
     
-    // 获取所有图书分类
-    async fetchCategories() {
-      try {
-        // 使用映射后的方法名
-        const response = await this.fetchAllBooks();
-        
-        // 提取所有不重复的分类
-        const categorySet = new Set();
-        
-        if (Array.isArray(response)) {
-          response.forEach(book => {
-            if (book.category) {
-              categorySet.add(book.category);
-            }
-          });
-        } else if (response && Array.isArray(response.data)) {
-          response.data.forEach(book => {
-            if (book.category) {
-              categorySet.add(book.category);
-            }
-          });
-        }
-        
-        this.categories = Array.from(categorySet);
-      } catch (error) {
-        console.error('获取图书分类失败:', error);
-      }
-    },
+    // 移除了 fetchCategories 方法
     
     // 处理搜索
     handleSearch() {
@@ -330,7 +270,6 @@ export default {
           return;
         }
         
-        // 使用映射后的方法名
         await this.doBorrowBook(bookId);
         this.$message.success(`成功借阅《${this.currentBook.title}》`);
         this.borrowDialogVisible = false;
@@ -354,15 +293,15 @@ export default {
 .filter-container {
   margin-bottom: 20px;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 15px;
+  justify-content: center;
 }
 
-.filter-item {
-  margin-right: 15px;
-  min-width: 200px;
+.search-box {
+  width: 70%;
+  max-width: 500px;
 }
+
+/* 移除了 .filter-item 样式 */
 
 .books-container {
   min-height: 500px;
